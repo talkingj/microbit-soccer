@@ -14,6 +14,7 @@ import json
 import os
 import re
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
@@ -532,21 +533,51 @@ def build_makecode(nl, d, ext):
          % (MAKECODE, e(EXT_REPO), e(meta.get("name", "rcja-soccer"))),
          "<p>The LED display turns off on the first IR Ball block (shared pins). "
          "Run <code>set heading target</code> before any IR Ball block.</p>"]
+    blocks = prerender_blocks()
     for i, sn in enumerate(SNIPPETS):
         sid = "sn%d" % i
+        png = blocks.get(sn["js"])
         b.append('<h2 id="%s">%s</h2>' % (sid, e(sn["title"])))
         if sn.get("note"):
             b.append("<p>%s</p>" % e(sn["note"]))
-        b.append('<div class="snip" data-id="%s">' % sid)
+        b.append('<div class="snip" data-id="%s"%s>' % (sid, ' data-done="1"' if png else ""))
         b.append('<div class="tabs"><a href="#" data-t="blocks" class="on">Blocks</a> '
                  '<a href="#" data-t="js">JavaScript</a> <a href="#" data-t="py">Python</a>'
                  ' <button type="button" class="copy">Copy</button></div>')
-        b.append('<div class="pane blocks"><span class="wait">Rendering blocks...</span></div>')
+        if png:
+            with open(os.path.join(SITE, "img", "blocks", png), "rb") as f:
+                w, h = struct.unpack(">II", f.read(24)[16:24])
+            # Renderer output is 4x; show at block size, shrinking to fit narrow screens.
+            b.append('<div class="pane blocks"><img src="img/blocks/%s" width="%d" height="%d" alt="MakeCode blocks"></div>'
+                     % (png, w // 4, h // 4))
+        else:
+            b.append('<div class="pane blocks"><span class="wait">Rendering blocks...</span></div>')
         b.append('<pre class="pane js" hidden>%s</pre>' % e(sn["js"].rstrip("\n")))
         b.append('<pre class="pane py" hidden>%s</pre>' % e(sn["py"].rstrip("\n")))
         b.append("</div>")
     b.append(RENDER_JS % {"url": MAKECODE, "pkg": EXT_PACKAGE})
     page("makecode.html", "MakeCode", "\n".join(b))
+
+
+def prerender_blocks():
+    """Render each snippet's blocks to site/img/blocks/<sha1>.png once (scripts/render-blocks.mjs).
+
+    Returns {js code: png file name} for the ones that exist; the page renders
+    any others live in the browser."""
+    import hashlib
+    import json
+    outdir = os.path.join(SITE, "img", "blocks")
+    keys = {sn["js"]: hashlib.sha1(sn["js"].encode()).hexdigest()[:16] for sn in SNIPPETS}
+    os.makedirs(outdir, exist_ok=True)
+    with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
+        json.dump([{"key": k, "code": js} for js, k in keys.items()], f)
+    r = run(["node", os.path.join(ROOT, "scripts", "render-blocks.mjs"), f.name, outdir])
+    os.unlink(f.name)
+    sys.stderr.write(r.stdout + r.stderr)
+    for name in os.listdir(outdir):
+        if name.endswith(".png") and name[:-4] not in keys.values():
+            os.remove(os.path.join(outdir, name))
+    return {js: k + ".png" for js, k in keys.items() if os.path.exists(os.path.join(outdir, k + ".png"))}
 
 
 RENDER_JS = """<script>
@@ -577,6 +608,7 @@ RENDER_JS = """<script>
     s.querySelector('.pane.blocks').innerHTML = '<span class="wait">Blocks did not render. Showing JavaScript.</span>';
     if (s.dataset.cur === 'blocks') show(s, 'js');
   }
+  if (snips.every(function (x) { return x.dataset.done; })) return;
   var timer = setTimeout(function () { snips.forEach(fallback); }, 30000);
   var f = document.createElement('iframe');
   f.style.cssText = 'position:absolute;left:0;bottom:0;width:1px;height:1px;border:0';
@@ -588,6 +620,7 @@ RENDER_JS = """<script>
     if (!m || m.source !== 'makecode') return;
     if (m.type === 'renderready') {
       snips.forEach(function (s) {
+        if (s.dataset.done) return;
         f.contentWindow.postMessage({ type: 'renderblocks', id: s.dataset.id,
           code: s.querySelector('pre.js').textContent,
           options: { package: PKG } }, URL);

@@ -15,9 +15,9 @@
 <p>The LED display turns off on the first IR Ball block (shared pins). Run <code>set heading target</code> before any IR Ball block.</p>
 <h2 id="sn0">Motors</h2>
 <p>Drive forward, spin, stop. Speeds -1023 to 1023.</p>
-<div class="snip" data-id="sn0">
+<div class="snip" data-id="sn0" data-done="1">
 <div class="tabs"><a href="#" data-t="blocks" class="on">Blocks</a> <a href="#" data-t="js">JavaScript</a> <a href="#" data-t="py">Python</a> <button type="button" class="copy">Copy</button></div>
-<div class="pane blocks"><span class="wait">Rendering blocks...</span></div>
+<div class="pane blocks"><img src="img/blocks/8373d288bd6bb243.png" width="363" height="320" alt="MakeCode blocks"></div>
 <pre class="pane js" hidden>tank.drive(300, 300)
 basic.pause(1000)
 tank.drive(300, -300)
@@ -31,9 +31,9 @@ tank.stop()</pre>
 </div>
 <h2 id="sn1">IR ball</h2>
 <p>Direction in degrees (0 ahead, 90 right), strength 0-100. Watch in Show data Device.</p>
-<div class="snip" data-id="sn1">
+<div class="snip" data-id="sn1" data-done="1">
 <div class="tabs"><a href="#" data-t="blocks" class="on">Blocks</a> <a href="#" data-t="js">JavaScript</a> <a href="#" data-t="py">Python</a> <button type="button" class="copy">Copy</button></div>
-<div class="pane blocks"><span class="wait">Rendering blocks...</span></div>
+<div class="pane blocks"><img src="img/blocks/a0f32e530e97619f.png" width="478" height="256" alt="MakeCode blocks"></div>
 <pre class="pane js" hidden>basic.forever(function () {
     if (irBall.ballSeen()) {
         serial.writeValue(&quot;dir&quot;, irBall.direction())
@@ -48,9 +48,9 @@ basic.forever(on_forever)</pre>
 </div>
 <h2 id="sn2">Compass</h2>
 <p>Set the target first (before any IR Ball block). Error is degrees off target, positive = turned right.</p>
-<div class="snip" data-id="sn2">
+<div class="snip" data-id="sn2" data-done="1">
 <div class="tabs"><a href="#" data-t="blocks" class="on">Blocks</a> <a href="#" data-t="js">JavaScript</a> <a href="#" data-t="py">Python</a> <button type="button" class="copy">Copy</button></div>
-<div class="pane blocks"><span class="wait">Rendering blocks...</span></div>
+<div class="pane blocks"><img src="img/blocks/2c27fe21edbd68ae.png" width="903" height="128" alt="MakeCode blocks"></div>
 <pre class="pane js" hidden>heading.setTarget()
 basic.forever(function () {
     serial.writeValue(&quot;err&quot;, heading.error())
@@ -62,9 +62,9 @@ basic.forever(on_forever)</pre>
 </div>
 <h2 id="sn3">Chase the ball</h2>
 <p>From the extension README.</p>
-<div class="snip" data-id="sn3">
+<div class="snip" data-id="sn3" data-done="1">
 <div class="tabs"><a href="#" data-t="blocks" class="on">Blocks</a> <a href="#" data-t="js">JavaScript</a> <a href="#" data-t="py">Python</a> <button type="button" class="copy">Copy</button></div>
-<div class="pane blocks"><span class="wait">Rendering blocks...</span></div>
+<div class="pane blocks"><img src="img/blocks/c86277f17ef5e73d.png" width="973" height="592" alt="MakeCode blocks"></div>
 <pre class="pane js" hidden>heading.setTarget()
 basic.forever(function () {
     if (irBall.ballSeen()) {
@@ -121,6 +121,7 @@ basic.forever(on_forever)</pre>
     s.querySelector('.pane.blocks').innerHTML = '<span class="wait">Blocks did not render. Showing JavaScript.</span>';
     if (s.dataset.cur === 'blocks') show(s, 'js');
   }
+  if (snips.every(function (x) { return x.dataset.done; })) return;
   var timer = setTimeout(function () { snips.forEach(fallback); }, 30000);
   var f = document.createElement('iframe');
   f.style.cssText = 'position:absolute;left:0;bottom:0;width:1px;height:1px;border:0';
@@ -132,6 +133,7 @@ basic.forever(on_forever)</pre>
     if (!m || m.source !== 'makecode') return;
     if (m.type === 'renderready') {
       snips.forEach(function (s) {
+        if (s.dataset.done) return;
         f.contentWindow.postMessage({ type: 'renderblocks', id: s.dataset.id,
           code: s.querySelector('pre.js').textContent,
           options: { package: PKG } }, URL);
