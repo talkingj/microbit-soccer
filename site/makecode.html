@@ -8,42 +8,64 @@
 </head>
 <body>
 <header><div class="in"><a class="name" href="index.html">RCJA micro:bit soccer robot</a>
-<nav><a href="index.html">Home</a> <a href="board/">Board viewer</a> <a href="hardware.html">Hardware</a> <a href="pinout.html">Pinout</a> <a href="makecode.html" class="cur">MakeCode</a> <a href="firmware.html">Firmware</a> <a href="case.html">Case</a> <a href="bom.html">BOM</a> <a href="downloads.html">Downloads</a></nav></div></header>
+<nav><a href="index.html">Home</a> <a href="board/">Board viewer</a> <a href="pinout.html">Pinout</a> <a href="makecode.html" class="cur">MakeCode</a> <a href="case.html">Case</a> <a href="bom.html">BOM</a> <a href="downloads.html">Downloads</a></nav></div></header>
 <main>
-<h1>MakeCode extension</h1>
-<p><a href="https://github.com/talkingj/pxt-rcja-soccer">talkingj/pxt-rcja-soccer</a> (<code>rcja-soccer</code> v1.0.0, MIT licence) is the recommended way to program the robot. It adds three block categories: Motors, IR Ball and Compass. It gives you the motors and sensor readings; the soccer strategy is up to you.</p>
-<p>Contents: <a href="#add">Add it</a>, <a href="#blocks">Blocks</a>, <a href="#order">Display and compass</a>, <a href="#pins">Pins</a>, <a href="#example">Example</a>, <a href="#setup">New robot setup</a>.</p>
-<h2 id="add">Add it to a project</h2>
-<ol><li>Open a project at <a href="https://makecode.microbit.org/">makecode.microbit.org</a> (micro:bit V2).</li><li>Click <b>Extensions</b> (gear menu, or the bottom of the block list).</li><li>Paste <code>https://github.com/talkingj/pxt-rcja-soccer</code> into the search box and press Enter.</li><li>Click the <b>rcja-soccer</b> card.</li></ol>
-<h2 id="blocks">Blocks</h2>
-<p>Python names are MakeCode's snake_case form of the JavaScript names. Advanced blocks are under <b>more</b> in each category.</p>
-<h3>Motors</h3>
-<div class="tw"><table><thead><tr><th>Block</th><th>JavaScript</th><th>Python</th><th>What it does</th></tr></thead><tbody><tr><td><code>set motors left (300) right (300)</code></td><td><code>tank.drive</code></td><td><code>tank.drive</code></td><td>Set the speed of the left and right wheels. 1023 = full forward, -1023 = full reverse, 0 = stop. Same speed both sides drives straight; different speeds turn.</td></tr><tr><td><code>stop motors</code></td><td><code>tank.stop</code></td><td><code>tank.stop</code></td><td>Brake all motors.</td></tr></tbody></table></div>
-<h3>Motors (more)</h3>
-<div class="tw"><table><thead><tr><th>Block</th><th>JavaScript</th><th>Python</th><th>What it does</th></tr></thead><tbody><tr><td><code>spin (300)</code></td><td><code>tank.spin</code></td><td><code>tank.spin</code></td><td>Spin on the spot. Positive = clockwise (right), negative = left.</td></tr><tr><td><code>left wheel on (left) right wheel on (right)</code></td><td><code>tank.setMotors</code></td><td><code>tank.set_motors</code></td><td>Which connector the left and right wheels are plugged into.</td></tr><tr><td><code>reverse motor (port) (reversed)</code></td><td><code>tank.reverse</code></td><td><code>tank.reverse</code></td><td>Make a motor spin the other way, if it was wired backwards or is mounted mirrored.</td></tr><tr><td><code>set motor driver I2C address (56)</code></td><td><code>tank.setAddress</code></td><td><code>tank.set_address</code></td><td>I2C address of the PCF8574 direction chip. 56 (0x38) for a PCF8574A, 32 (0x20) for a PCF8574, with A0-A2 to GND.</td></tr><tr><td><code>motor (port) speed (300)</code></td><td><code>tank.setMotor</code></td><td><code>tank.set_motor</code></td><td>Run one motor by itself, for testing which is which.</td></tr></tbody></table></div>
-<h3>IR Ball</h3>
-<div class="tw"><table><thead><tr><th>Block</th><th>JavaScript</th><th>Python</th><th>What it does</th></tr></thead><tbody><tr><td><code>ball direction</code></td><td><code>irBall.direction</code></td><td><code>irBall.direction</code></td><td>Which way the ball is, in degrees. 0 = straight ahead, 90 = right, -90 = left, 180 or -180 = behind.</td></tr><tr><td><code>ball strength</code></td><td><code>irBall.strength</code></td><td><code>irBall.strength</code></td><td>How strongly the ball is seen, 0-100. Bigger = closer.</td></tr><tr><td><code>ball seen</code></td><td><code>irBall.ballSeen</code></td><td><code>irBall.ball_seen</code></td><td>True if the robot can see the ball.</td></tr><tr><td><code>IR sensor (sensor) reading</code></td><td><code>irBall.sensorReading</code></td><td><code>irBall.sensor_reading</code></td><td>How strongly one sensor sees the ball, 0-100.</td></tr></tbody></table></div>
-<h3>IR Ball (more)</h3>
-<div class="tw"><table><thead><tr><th>Block</th><th>JavaScript</th><th>Python</th><th>What it does</th></tr></thead><tbody><tr><td><code>update IR ball</code></td><td><code>irBall.update</code></td><td><code>irBall.update</code></td><td>Take a fresh reading of all six sensors now (2.5 ms). You don&#x27;t need this: the reading blocks do it by themselves. Use it at the top of a fast loop so every block in that loop uses the same reading.</td></tr><tr><td><code>set IR sample time (2500) µs</code></td><td><code>irBall.setSampleTime</code></td><td><code>irBall.set_sample_time</code></td><td>How long each reading samples the sensors, in microseconds. About 3 ball pulse cycles (2500) works well. Longer = steadier, slower.</td></tr><tr><td><code>set no-ball threshold (5) percent</code></td><td><code>irBall.setThreshold</code></td><td><code>irBall.set_threshold</code></td><td>Strength below which &quot;ball seen&quot; is false (default 5).</td></tr><tr><td><code>set IR sensor (sensor) pin (pin) angle (0)</code></td><td><code>irBall.setSensor</code></td><td><code>irBall.set_sensor</code></td><td>Change the pin or facing angle of one sensor, for a custom board. Angle: 0 = forward, clockwise seen from above.</td></tr></tbody></table></div>
-<h3>Compass</h3>
-<div class="tw"><table><thead><tr><th>Block</th><th>JavaScript</th><th>Python</th><th>What it does</th></tr></thead><tbody><tr><td><code>set heading target to current direction</code></td><td><code>heading.setTarget</code></td><td><code>heading.set_target</code></td><td>Remember the direction the robot is facing now as &quot;forward&quot;. The first compass read runs calibration, which needs the LED display, so this turns the display back on for a moment if the IR sensors have already switched it off.</td></tr><tr><td><code>heading error</code></td><td><code>heading.error</code></td><td><code>heading.error</code></td><td>Degrees off the target heading, -180 to 180. Positive = turned too far right (clockwise).</td></tr></tbody></table></div>
-<h3>Compass (more)</h3>
-<div class="tw"><table><thead><tr><th>Block</th><th>JavaScript</th><th>Python</th><th>What it does</th></tr></thead><tbody><tr><td><code>heading correction gain (4)</code></td><td><code>heading.correction</code></td><td><code>heading.correction</code></td><td>Spin speed that turns the robot back to the target heading: minus heading error times gain. Feed it into &quot;spin&quot;.</td></tr></tbody></table></div>
-<p>IR readings refresh themselves: a reading older than 10 ms is retaken by the next IR Ball block, so there is no update block to remember.</p>
-<h2 id="order">LED display and compass</h2>
-<ul><li><b>The LED display turns off</b> the first time an IR Ball block runs, because the IR receivers share its pins (P4, P6, P7, P9, P10). Use <code>serial write value</code> and Show data Device to see numbers.</li><li><b>Run <code>set heading target to current direction</code> before any IR Ball block.</b> The first compass read calibrates, and calibration needs the display. If the IR pins are already set up, the block turns the display back on for the calibration and off again afterwards.</li><li>P5 is also button A: pressing it reads the same as sensor 6 seeing IR.</li></ul>
-<h2 id="pins">Pins and I2C, checked against the schematic</h2>
-<p>IR sensors. Angles: 0 = forward, clockwise seen from above. The extension takes sensor 5 (<a class="m" href="board/#U5">U5</a>) as forward; the PCB angle column is worked out from the footprint positions in <code>Untitled.kicad_pcb</code> relative to that sensor.</p>
-<div class="tw"><table><thead><tr><th>Sensor</th><th>Receiver</th><th>Pin in code</th><th>Pin on board</th><th>Net</th><th>Angle in code</th><th>Angle on PCB</th><th>Result</th></tr></thead><tbody><tr><td>1</td><td><a class="m" href="board/#U1">U1</a></td><td><code>P6</code></td><td>P6</td><td><a class="m" href="board/#net=%2FIR_1">/IR_1</a></td><td>240</td><td>240</td><td>OK</td></tr><tr><td>2</td><td><a class="m" href="board/#U2">U2</a></td><td><code>P7</code></td><td>P7</td><td><a class="m" href="board/#net=%2FIR_2">/IR_2</a></td><td>180</td><td>180</td><td>OK</td></tr><tr><td>3</td><td><a class="m" href="board/#U3">U3</a></td><td><code>P9</code></td><td>P9</td><td><a class="m" href="board/#net=%2FIR_3">/IR_3</a></td><td>120</td><td>120</td><td>OK</td></tr><tr><td>4</td><td><a class="m" href="board/#U4">U4</a></td><td><code>P10</code></td><td>P10</td><td><a class="m" href="board/#net=%2FIR_4">/IR_4</a></td><td>60</td><td>60</td><td>OK</td></tr><tr><td>5</td><td><a class="m" href="board/#U5">U5</a></td><td><code>P4</code></td><td>P4</td><td><a class="m" href="board/#net=%2FIR_5">/IR_5</a></td><td>0</td><td>0</td><td>OK</td></tr><tr><td>6</td><td><a class="m" href="board/#U6">U6</a></td><td><code>P5</code></td><td>P5</td><td><a class="m" href="board/#net=%2FIR_6">/IR_6</a></td><td>300</td><td>300</td><td>OK</td></tr></tbody></table></div>
-<p>Motors. <code>MotorPort</code> J3 = 0, J4 = 1, J5 = 2, J6 = 3. Each cell is code value / board.</p>
-<div class="tw"><table><thead><tr><th>Port</th><th>Driver</th><th>PWM pin</th><th>IN1 bit</th><th>IN2 bit</th><th>Result</th></tr></thead><tbody><tr><td><a class="m" href="board/#J3">J3</a></td><td><a class="m" href="board/#U12">U12</a> A</td><td><code>P2</code> / <a class="m" href="board/#net=%2FM1_PWMA">P2</a></td><td><code>64</code> / <a class="m" href="board/#U14">U14</a> P6</td><td><code>128</code> / <a class="m" href="board/#U14">U14</a> P7</td><td>OK</td></tr><tr><td><a class="m" href="board/#J4">J4</a></td><td><a class="m" href="board/#U12">U12</a> B</td><td><code>P8</code> / <a class="m" href="board/#net=%2FM1_PWMB">P8</a></td><td><code>32</code> / <a class="m" href="board/#U14">U14</a> P5</td><td><code>16</code> / <a class="m" href="board/#U14">U14</a> P4</td><td>OK</td></tr><tr><td><a class="m" href="board/#J5">J5</a></td><td><a class="m" href="board/#U13">U13</a> A</td><td><code>P0</code> / <a class="m" href="board/#net=%2FM2_PWMA">P0</a></td><td><code>4</code> / <a class="m" href="board/#U14">U14</a> P2</td><td><code>8</code> / <a class="m" href="board/#U14">U14</a> P3</td><td>OK</td></tr><tr><td><a class="m" href="board/#J6">J6</a></td><td><a class="m" href="board/#U13">U13</a> B</td><td><code>P1</code> / <a class="m" href="board/#net=%2FM2_PWMB">P1</a></td><td><code>2</code> / <a class="m" href="board/#U14">U14</a> P1</td><td><code>1</code> / <a class="m" href="board/#U14">U14</a> P0</td><td>OK</td></tr></tbody></table></div>
-<p>I2C: default motor driver address in code 56 (<code>0x38</code>); <a class="m" href="board/#U14">U14</a> (PCF8574AT) with A0-A2 on GND is <code>0x38</code>: OK. The <code>set motor driver I2C address</code> block takes 56 for a PCF8574A or 32 (<code>0x20</code>) for a plain PCF8574; this board has the PCF8574A, so leave it at 56.</p>
-<p>All pins, angles and the address match the board.</p>
-<h2 id="example">Example</h2>
-<h3>Chase the ball</h3>
-<p>From the extension README. Point the robot at the other team&#x27;s goal before it starts.</p>
-<p class="codehead">JavaScript <button type="button" class="copy">Copy</button></p>
-<pre>heading.setTarget()
+<h1>MakeCode</h1>
+<ol><li>Open a project at <a href="https://makecode.microbit.org/">makecode.microbit.org</a>.</li><li>Extensions, paste <code>https://github.com/talkingj/pxt-rcja-soccer</code>, press Enter.</li><li>Click <b>rcja-soccer</b>. Motors, IR Ball and Compass appear in the toolbox.</li></ol>
+<p>The LED display turns off on the first IR Ball block (shared pins). Run <code>set heading target</code> before any IR Ball block.</p>
+<h2 id="sn0">Motors</h2>
+<p>Drive forward, spin, stop. Speeds -1023 to 1023.</p>
+<div class="snip" data-id="sn0">
+<div class="tabs"><a href="#" data-t="blocks" class="on">Blocks</a> <a href="#" data-t="js">JavaScript</a> <a href="#" data-t="py">Python</a> <button type="button" class="copy">Copy</button></div>
+<div class="pane blocks"><span class="wait">Rendering blocks...</span></div>
+<pre class="pane js" hidden>tank.drive(300, 300)
+basic.pause(1000)
+tank.drive(300, -300)
+basic.pause(500)
+tank.stop()</pre>
+<pre class="pane py" hidden>tank.drive(300, 300)
+basic.pause(1000)
+tank.drive(300, -300)
+basic.pause(500)
+tank.stop()</pre>
+</div>
+<h2 id="sn1">IR ball</h2>
+<p>Direction in degrees (0 ahead, 90 right), strength 0-100. Watch in Show data Device.</p>
+<div class="snip" data-id="sn1">
+<div class="tabs"><a href="#" data-t="blocks" class="on">Blocks</a> <a href="#" data-t="js">JavaScript</a> <a href="#" data-t="py">Python</a> <button type="button" class="copy">Copy</button></div>
+<div class="pane blocks"><span class="wait">Rendering blocks...</span></div>
+<pre class="pane js" hidden>basic.forever(function () {
+    if (irBall.ballSeen()) {
+        serial.writeValue(&quot;dir&quot;, irBall.direction())
+        serial.writeValue(&quot;str&quot;, irBall.strength())
+    }
+})</pre>
+<pre class="pane py" hidden>def on_forever():
+    if irBall.ball_seen():
+        serial.write_value(&quot;dir&quot;, irBall.direction())
+        serial.write_value(&quot;str&quot;, irBall.strength())
+basic.forever(on_forever)</pre>
+</div>
+<h2 id="sn2">Compass</h2>
+<p>Set the target first (before any IR Ball block). Error is degrees off target, positive = turned right.</p>
+<div class="snip" data-id="sn2">
+<div class="tabs"><a href="#" data-t="blocks" class="on">Blocks</a> <a href="#" data-t="js">JavaScript</a> <a href="#" data-t="py">Python</a> <button type="button" class="copy">Copy</button></div>
+<div class="pane blocks"><span class="wait">Rendering blocks...</span></div>
+<pre class="pane js" hidden>heading.setTarget()
+basic.forever(function () {
+    serial.writeValue(&quot;err&quot;, heading.error())
+})</pre>
+<pre class="pane py" hidden>heading.set_target()
+def on_forever():
+    serial.write_value(&quot;err&quot;, heading.error())
+basic.forever(on_forever)</pre>
+</div>
+<h2 id="sn3">Chase the ball</h2>
+<p>From the extension README.</p>
+<div class="snip" data-id="sn3">
+<div class="tabs"><a href="#" data-t="blocks" class="on">Blocks</a> <a href="#" data-t="js">JavaScript</a> <a href="#" data-t="py">Python</a> <button type="button" class="copy">Copy</button></div>
+<div class="pane blocks"><span class="wait">Rendering blocks...</span></div>
+<pre class="pane js" hidden>heading.setTarget()
 basic.forever(function () {
     if (irBall.ballSeen()) {
         if (irBall.direction() &gt; 20) {
@@ -57,8 +79,7 @@ basic.forever(function () {
         tank.stop()
     }
 })</pre>
-<p class="codehead">MakeCode Python <button type="button" class="copy">Copy</button></p>
-<pre>heading.set_target()
+<pre class="pane py" hidden>heading.set_target()
 
 def on_forever():
     if irBall.ball_seen():
@@ -71,21 +92,65 @@ def on_forever():
     else:
         tank.stop()
 basic.forever(on_forever)</pre>
-<p>Paste into the JavaScript or Python view of a project that has the extension added; switch to Blocks to see it as blocks.</p>
-<h2 id="setup">Setting up a new robot</h2>
-<ol><li>Run <code>motor J3 speed 300</code> on its own and check the left wheel goes forward. Do the same for J4. If a wheel runs backwards, add <code>reverse motor ... on</code>. If the wheels are on other connectors (<a class="m" href="board/#J3">J3</a>, <a class="m" href="board/#J4">J4</a>, <a class="m" href="board/#J5">J5</a>, <a class="m" href="board/#J6">J6</a>), use <code>left wheel on ... right wheel on ...</code>.</li><li>Send <code>ball direction</code> to Show data Device and walk the ball around the robot: about 0 in front, 90 on the right, -90 on the left.</li></ol>
+</div>
 <script>
-document.querySelectorAll('button.copy').forEach(function (btn) {
-  btn.addEventListener('click', function () {
-    var pre = btn.parentNode.nextElementSibling;
-    navigator.clipboard.writeText(pre.textContent).then(function () {
-      btn.textContent = 'Copied';
-      setTimeout(function () { btn.textContent = 'Copy'; }, 1500);
+(function () {
+  var URL = 'https://makecode.microbit.org/', PKG = 'rcja-soccer=github:talkingj/pxt-rcja-soccer';
+  var snips = Array.prototype.slice.call(document.querySelectorAll('.snip'));
+  function show(s, t) {
+    s.querySelectorAll('.tabs a').forEach(function (a) { a.classList.toggle('on', a.dataset.t === t); });
+    s.querySelectorAll('.pane').forEach(function (p) { p.hidden = !p.classList.contains(t); });
+    s.dataset.cur = t;
+  }
+  snips.forEach(function (s) {
+    s.dataset.cur = 'blocks';
+    s.querySelectorAll('.tabs a').forEach(function (a) {
+      a.addEventListener('click', function (ev) { ev.preventDefault(); show(s, a.dataset.t); });
+    });
+    s.querySelector('button.copy').addEventListener('click', function () {
+      var t = s.dataset.cur === 'py' ? 'py' : 'js';
+      var btn = this;
+      navigator.clipboard.writeText(s.querySelector('pre.' + t).textContent).then(function () {
+        btn.textContent = 'Copied';
+        setTimeout(function () { btn.textContent = 'Copy'; }, 1500);
+      });
     });
   });
-});
+  function fallback(s) {
+    if (s.dataset.done) return;
+    s.querySelector('.pane.blocks').innerHTML = '<span class="wait">Blocks did not render. Showing JavaScript.</span>';
+    if (s.dataset.cur === 'blocks') show(s, 'js');
+  }
+  var timer = setTimeout(function () { snips.forEach(fallback); }, 30000);
+  var f = document.createElement('iframe');
+  f.style.cssText = 'position:absolute;left:0;bottom:0;width:1px;height:1px;border:0';
+  f.setAttribute('aria-hidden', 'true');
+  f.src = URL + '--docs?render=1&lang=en';
+  document.body.appendChild(f);
+  window.addEventListener('message', function (ev) {
+    var m = ev.data;
+    if (!m || m.source !== 'makecode') return;
+    if (m.type === 'renderready') {
+      snips.forEach(function (s) {
+        f.contentWindow.postMessage({ type: 'renderblocks', id: s.dataset.id,
+          code: s.querySelector('pre.js').textContent,
+          options: { package: PKG } }, URL);
+      });
+    } else if (m.type === 'renderblocks') {
+      var s = document.querySelector('.snip[data-id="' + m.id + '"]');
+      if (!s) return;
+      if (m.error || !m.uri) { fallback(s); return; }
+      var img = new Image();
+      img.src = m.uri; img.width = m.width; img.height = m.height; img.alt = 'MakeCode blocks';
+      var pane = s.querySelector('.pane.blocks');
+      pane.innerHTML = ''; pane.appendChild(img);
+      s.dataset.done = '1';
+      if (snips.every(function (x) { return x.dataset.done; })) clearTimeout(timer);
+    }
+  });
+})();
 </script>
 </main>
-<footer>Generated by <code>scripts/build-docs.py</code> from the KiCad schematic and repository files.</footer>
+<footer>Generated by <code>scripts/build-docs.py</code> from the KiCad files and the rcja-soccer extension.</footer>
 </body>
 </html>

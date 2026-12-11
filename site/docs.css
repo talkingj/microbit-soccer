@@ -42,5 +42,15 @@ pre.src .s { color: #a31515; }
 .bad { color: #c00; }
 footer { color: #555; font-size: 12px; border-top: 1px solid #ccc; padding-top: 6px; padding-bottom: 16px; }
 h3 { font-size: 14px; margin: 14px 0 4px; }
-p.codehead { margin: 10px 0 2px; font-weight: bold; }
 button.copy { font: 12px system-ui, sans-serif; color: #0645ad; background: #f6f6f6; border: 1px solid #aaa; border-radius: 0; padding: 0 6px; margin-left: 6px; cursor: pointer; font-weight: normal; }
+body.wide main, body.wide header .in, body.wide footer { max-width: none; }
+iframe.viewer { display: block; width: 100%; height: 75vh; min-height: 360px; border: 1px solid #aaa; }
+p.under { margin-top: 4px; font-size: 12px; }
+.snip { margin: 4px 0 12px; }
+.snip .tabs { margin-bottom: 2px; }
+.snip .tabs a { margin-right: 10px; }
+.snip .tabs a.on { color: #000; font-weight: bold; text-decoration: none; }
+.snip .pane.blocks { min-height: 24px; }
+.snip .pane.blocks img { border: 0; max-width: 100%; height: auto; }
+.snip pre.pane { margin-top: 0; }
+.wait { color: #666; font-size: 12px; }
