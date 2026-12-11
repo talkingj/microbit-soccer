@@ -1,0 +1,46 @@
+/* Plain technical documentation style. */
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: #fff;
+  color: #000;
+  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+a { color: #0645ad; text-decoration: underline; }
+a:visited { color: #0b0080; }
+code, pre, .m { font-family: ui-monospace, Menlo, Consolas, "Liberation Mono", monospace; font-size: 13px; }
+
+header { border-bottom: 1px solid #aaa; background: #f6f6f6; }
+header .in, main, footer { max-width: 860px; padding: 0 16px; }
+header .in { padding-top: 6px; padding-bottom: 6px; }
+header .name { color: #000; font-weight: bold; text-decoration: none; }
+header nav { margin-top: 2px; }
+header nav a { margin-right: 12px; white-space: nowrap; }
+header nav a.cur { color: #000; text-decoration: none; font-weight: bold; }
+
+main { padding-top: 4px; padding-bottom: 24px; }
+h1 { font-size: 20px; margin: 14px 0 8px; }
+h2 { font-size: 16px; margin: 22px 0 6px; padding-bottom: 2px; border-bottom: 1px solid #ccc; }
+p, ul, ol { margin: 6px 0 10px; }
+ul, ol { padding-left: 24px; }
+img { max-width: 100%; height: auto; border: 1px solid #ccc; }
+
+.tw { overflow-x: auto; margin: 6px 0 12px; -webkit-overflow-scrolling: touch; }
+table { border-collapse: collapse; font-size: 13px; }
+th, td { border: 1px solid #aaa; padding: 2px 6px; text-align: left; vertical-align: top; }
+th { background: #eee; font-weight: bold; white-space: nowrap; }
+table.pin td:nth-child(1), table.pin td:nth-child(2) { white-space: nowrap; }
+table.bom td:first-child { max-width: 220px; }
+
+pre { overflow-x: auto; margin: 6px 0 12px; padding: 6px 8px; border: 1px solid #ccc; background: #fafafa; line-height: 1.35; }
+pre.src { margin: 0; white-space: pre; }
+.tw pre.src { display: inline-block; min-width: calc(100% - 18px); }
+pre.src .ln { color: #888; user-select: none; -webkit-user-select: none; margin-right: 12px; }
+pre.src .c { color: #3a7a3a; }
+pre.src .s { color: #a31515; }
+
+.bad { color: #c00; }
+footer { color: #555; font-size: 12px; border-top: 1px solid #ccc; padding-top: 6px; padding-bottom: 16px; }
+h3 { font-size: 14px; margin: 14px 0 4px; }
+p.codehead { margin: 10px 0 2px; font-weight: bold; }
+button.copy { font: 12px system-ui, sans-serif; color: #0645ad; background: #f6f6f6; border: 1px solid #aaa; border-radius: 0; padding: 0 6px; margin-left: 6px; cursor: pointer; font-weight: normal; }

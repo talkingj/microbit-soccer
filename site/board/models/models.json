@@ -1,0 +1,119 @@
+{
+  "frame": "mm, origin = KiCad origin, X right, Y = -KiCad y, Z up, Z=0 = board bottom face",
+  "models": [
+    {
+      "id": "board",
+      "label": "Board",
+      "file": "board.glb",
+      "units": "m",
+      "up": "y",
+      "pick": true,
+      "position": [0, 0, 0],
+      "rotation": [0, 0, 0],
+      "scale": 1,
+      "visible": true,
+      "explode": 0.5
+    },
+    {
+      "id": "j2",
+      "label": "J2",
+      "file": "J2.wrl",
+      "ref": "J2",
+      "group": "board",
+      "position": [0, 7, 1.6],
+      "rotation": [0, 0, 180],
+      "scale": 1,
+      "visible": true,
+      "explode": 0.5
+    },
+    {
+      "id": "microbit",
+      "label": "micro:bit",
+      "file": "microbit.stl",
+      "color": "#3a3a3a",
+      "position": [0, 0, 0],
+      "rotation": [0, 0, 0],
+      "scale": 1,
+      "visible": true,
+      "explode": 0.5
+    },
+    {
+      "id": "body",
+      "label": "Body",
+      "file": "fusion-body.stl",
+      "color": "#d0d0d0",
+      "opacity": 1,
+      "case": true,
+      "position": [0, 0, 0],
+      "rotation": [0, 0, 0],
+      "scale": 1,
+      "visible": true,
+      "explode": 0
+    },
+    {
+      "id": "lid",
+      "label": "Lid",
+      "file": "fusion-lid.stl",
+      "color": "#e4e4e4",
+      "opacity": 0.5,
+      "case": true,
+      "position": [0, 0, 0],
+      "rotation": [0, 0, 0],
+      "scale": 1,
+      "visible": true,
+      "explode": 1.2
+    },
+    {
+      "id": "battery-frame",
+      "label": "Battery frame",
+      "file": "fusion-battery-frame.stl",
+      "color": "#b9c2cb",
+      "opacity": 1,
+      "case": true,
+      "position": [0, 0, 0],
+      "rotation": [0, 0, 0],
+      "scale": 1,
+      "visible": true,
+      "explode": 2
+    },
+    {
+      "id": "mount",
+      "label": "Mount",
+      "file": "fusion-mount.stl",
+      "color": "#b9c2cb",
+      "opacity": 1,
+      "case": true,
+      "position": [0, 0, 0],
+      "rotation": [0, 0, 0],
+      "scale": 1,
+      "visible": true,
+      "explode": 2
+    },
+    {
+      "id": "tray",
+      "label": "OpenSCAD tray",
+      "file": "case-tray.stl",
+      "color": "#d8d8d8",
+      "opacity": 1,
+      "case": true,
+      "position": [0, 0, 0],
+      "rotation": [0, 0, 0],
+      "scale": 1,
+      "visible": false,
+      "explode": -1
+    },
+    {
+      "id": "cover",
+      "label": "OpenSCAD cover",
+      "file": "case-cover.stl",
+      "color": "#d8d8d8",
+      "opacity": 0.6,
+      "case": true,
+      "position": [0, 0, 0],
+      "rotation": [0, 0, 0],
+      "scale": 1,
+      "visible": false,
+      "explode": 1
+    }
+  ]
+}

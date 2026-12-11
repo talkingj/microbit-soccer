@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Case - RCJA micro:bit soccer robot</title>
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<header><div class="in"><a class="name" href="index.html">RCJA micro:bit soccer robot</a>
+<nav><a href="index.html">Home</a> <a href="board/">Board viewer</a> <a href="hardware.html">Hardware</a> <a href="pinout.html">Pinout</a> <a href="makecode.html">MakeCode</a> <a href="firmware.html">Firmware</a> <a href="case.html" class="cur">Case</a> <a href="bom.html">BOM</a> <a href="downloads.html">Downloads</a></nav></div></header>
+<main>
+<h1>Case</h1>
+<p>Parametric OpenSCAD shell in <code>shell/</code>, two parts: a hexagonal base tray the board screws into on printed standoffs and a top cover with a slot for the upright micro:bit and cutouts for the headers and display. 3D view of the board: <a href="board/?view=3d">board viewer, 3D</a>.</p>
+<p><img src="img/shell-preview.png" alt="Tray and cover preview" width="800" height="600"></p>
+<p>Status from <code>shell/README.md</code>: compiles to valid manifold solids, <strong>not test-printed</strong>. Check standoff height, opening sizes and the micro:bit slot against real parts first.</p>
+<h2>Parts</h2>
+<div class="tw"><table><thead><tr><th>Part</th><th>Print orientation</th></tr></thead><tbody><tr><td>Tray</td><td>Floor down, as modelled. No supports.</td></tr><tr><td>Cover</td><td>Flat, either side down. Simple slab with through-cuts.</td></tr></tbody></table></div>
+<p>The hexagon is about 104 mm point to point. The default <code>part="both"</code> lays the two parts side by side, which needs a bed of 230 mm or more in one axis; otherwise render and slice them separately.</p>
+<h2>Render STLs</h2>
+<p>No tray or cover STLs are committed. Render them with OpenSCAD:</p>
+<pre>openscad -D 'part="tray"'  -o tray.stl  microbit_soccer_shell.scad
+openscad -D 'part="cover"' -o cover.stl microbit_soccer_shell.scad</pre>
+<p>Source: <a href="files/microbit_soccer_shell.scad" download>microbit_soccer_shell.scad</a> (7 kB).</p>
+<h2>Print notes</h2>
+<ul><li><code>tolerance = 0.3</code> mm per surface, for FDM with a 0.4 mm nozzle. About 0.15-0.2 mm for resin, 0.4-0.5 mm if your printer runs oversized.</li><li>Six screw bosses at the hexagon corners: <code>boss_id = 2.6</code> mm pilot holes for M3 self-tapping screws, <code>boss_od = 6.5</code> mm. Resize both for heat-set inserts. Snap fit is named as a parameter but not implemented.</li><li><code>standoff_h = 12</code> mm clears the tallest underside parts (electrolytic capacitors). Wall height and cover fit derive from it.</li><li>Switch, display, JST and IR window sizes are placeholders, not measured from the parts.</li><li>No ventilation slots near <a class="m" href="board/#U11">U11</a> / <a class="m" href="board/#U10">U10</a>.</li></ul>
+<h2>Openings</h2>
+<div class="tw"><table><thead><tr><th>Opening</th><th>For</th><th>Where</th></tr></thead><tbody><tr><td><code>ir_windows</code> x6</td><td><a class="m" href="board/#U1">U1</a>, <a class="m" href="board/#U2">U2</a>, <a class="m" href="board/#U3">U3</a>, <a class="m" href="board/#U4">U4</a>, <a class="m" href="board/#U5">U5</a>, <a class="m" href="board/#U6">U6</a></td><td>Tray wall, one per receiver, 60 degree spacing</td></tr><tr><td><code>switch_cutout</code></td><td><a class="m" href="board/#SW1">SW1</a></td><td>Tray wall</td></tr><tr><td><code>jst_exits</code> x5</td><td><a class="m" href="board/#J1">J1</a>, <a class="m" href="board/#J3">J3</a>, <a class="m" href="board/#J4">J4</a>, <a class="m" href="board/#J5">J5</a>, <a class="m" href="board/#J6">J6</a></td><td>Tray wall</td></tr><tr><td><code>microbit_slot</code></td><td><a class="m" href="board/#J2">J2</a> and the micro:bit</td><td>Cover, centred on J2</td></tr><tr><td><code>header_windows</code></td><td>J8 (2x5), <a class="m" href="board/#J12">J12</a> (2x4)</td><td>Cover</td></tr><tr><td><code>display_window</code></td><td><a class="m" href="board/#LED1">LED1</a></td><td>Cover</td></tr></tbody></table></div>
+<p>Opening positions come from the same <code>at x y rot</code> values as the KiCad footprints, entered as parameters at the top of the .scad file. They are not read from the PCB automatically. The .scad still names a 2x5 header J8 and a KCD1 rocker switch; the current schematic has no J8 (the headers are <a class="m" href="board/#J9">J9</a> and <a class="m" href="board/#J12">J12</a>, both 2x4) and <a class="m" href="board/#SW1">SW1</a> is an SS12D07 slide switch. Check these positions against the current PCB before printing.</p>
+<h2>Reference models</h2>
+<div class="tw"><table><thead><tr><th>File</th><th>Size</th></tr></thead><tbody><tr><td><a href="https://github.com/talkingj/microbit-soccer/blob/main/shell/STLs/board_full_assembly.stl"><code>board_full_assembly.stl</code></a></td><td>17.3 MB</td></tr><tr><td><a href="files/board_outline_only.stl" download>board_outline_only.stl</a></td><td>975 kB</td></tr><tr><td><a href="https://github.com/talkingj/microbit-soccer/blob/main/shell/STLs/board_simplified_large_parts_only.stl"><code>board_simplified_large_parts_only.stl</code></a></td><td>13.0 MB</td></tr><tr><td><a href="https://github.com/talkingj/microbit-soccer/blob/main/shell/STLs/microbit_v1.5_reference%20%28mechanically%20compatible%20with%20v2%29.step"><code>microbit_v1.5_reference (mechanically compatible with v2).step</code></a></td><td>4.8 MB</td></tr><tr><td><a href="https://github.com/talkingj/microbit-soccer/blob/main/shell/STLs/microbit_v1.5_reference%20%28mechanically%20compatible%20with%20v2%29.stl"><code>microbit_v1.5_reference (mechanically compatible with v2).stl</code></a></td><td>4.7 MB</td></tr></tbody></table></div>
+<p>Large files link to the repository (branch <code>main</code>).</p>
+</main>
+<footer>Generated by <code>scripts/build-docs.py</code> from the KiCad schematic and repository files.</footer>
+</body>
+</html>

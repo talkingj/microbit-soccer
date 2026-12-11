@@ -1,0 +1,62 @@
+#VRML V2.0 utf8
+# 3D model for WingTAT HEV80LP03BK (LCSC C5448289), built from the real
+# WingTAT "HE Vxxx LP 03 BK" mechanical drawing (datasheet table, Pin=80 row):
+#   overall length (X)   A = 56.90 mm  (matches board footprint courtyard)
+#   overall width/depth (Y)         = 8.88 mm  (matches board footprint courtyard)
+#   overall height (Z)              = 15.50 mm
+#   card-edge slot depth            = 11.65 mm
+#   PCB thickness range in slot     = 1.2-1.6 mm
+# No vendor STEP/WRL model is published for this part via LCSC/EasyEDA, so
+# this reproduces the real housing shape (solid base + two side walls
+# flanking the card-edge slot) instead of a plain box placeholder.
+
+DEF base Transform {
+  translation 0 0 1.925
+  children [
+    Shape {
+      appearance Appearance {
+        material Material {
+          diffuseColor 0.04 0.04 0.04
+          ambientIntensity 0.3
+          specularColor 0.1 0.1 0.1
+          shininess 0.15
+        }
+      }
+      geometry Box { size 56.9 8.88 3.85 }
+    }
+  ]
+}
+
+DEF wall_front Transform {
+  translation 0 2.57 9.675
+  children [
+    Shape {
+      appearance Appearance {
+        material Material {
+          diffuseColor 0.04 0.04 0.04
+          ambientIntensity 0.3
+          specularColor 0.1 0.1 0.1
+          shininess 0.15
+        }
+      }
+      geometry Box { size 56.9 3.74 11.65 }
+    }
+  ]
+}
+
+DEF wall_back Transform {
+  translation 0 -2.57 9.675
+  children [
+    Shape {
+      appearance Appearance {
+        material Material {
+          diffuseColor 0.04 0.04 0.04
+          ambientIntensity 0.3
+          specularColor 0.1 0.1 0.1
+          shininess 0.15
+        }
+      }
+      geometry Box { size 56.9 3.74 11.65 }
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+(fp_lib_table
+	(version 7)
+	(lib (name "TestPoint") (type "KiCad") (uri "${KIPRJMOD}/Untitled/local_footprints.pretty") (options "") (descr "Project-local override to match board silk clearance"))
+	(lib (name "ss12d07") (type "KiCad") (uri "${KIPRJMOD}/Untitled/local_footprints.pretty") (options "") (descr "Project-local override, resaved in current footprint format"))
+	(lib (name "jst-xh-2p") (type "KiCad") (uri "${KIPRJMOD}/Untitled/local_footprints.pretty") (options "") (descr "Project-local override, resaved in current footprint format"))
+	(lib (name "hev80") (type "KiCad") (uri "${KIPRJMOD}/Untitled/local_footprints.pretty") (options "") (descr "Project-local override, resaved with current metadata"))
+)

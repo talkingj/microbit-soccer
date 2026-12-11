@@ -1,0 +1,65 @@
+/* PCB | 3D tabs and the 3D view. Colours come from style.css variables. */
+#pane-pcb > .label { display: none; }
+#pcb-tabs {
+  position: absolute;
+  z-index: 3;
+  left: 6px;
+  top: 2px;
+  display: flex;
+  gap: 2px;
+  background: rgba(255, 255, 255, 0.85);
+}
+#pcb-tabs button {
+  padding: 1px 6px 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: none;
+  color: var(--dim);
+  cursor: pointer;
+}
+#pcb-tabs button:hover { color: var(--fg); }
+#pcb-tabs button.on { color: var(--fg); border-bottom-color: var(--sel); }
+
+#view-3d { background: #fff; }
+#view-3d[hidden] { display: none; }
+#view-3d .v3-canvas { display: block; width: 100%; height: 100%; outline: none; }
+#view-3d .msg { top: 26px; }
+.v3-bar {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 12px;
+  width: max-content;
+  max-width: calc(100% - 12px);
+  padding: 2px 6px;
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid var(--line);
+}
+.v3-bar[hidden], .v3-hover[hidden] { display: none; }
+.v3-group { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
+.v3-btn {
+  padding: 0 4px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  cursor: pointer;
+}
+.v3-btn:hover { background: #e6e6e6; }
+.v3-check, .v3-range { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+.v3-check input { margin: 0; }
+.v3-range input { width: 80px; margin: 0; }
+.v3-hover {
+  position: absolute;
+  right: 6px;
+  top: 4px;
+  padding: 0 3px;
+  background: rgba(255, 255, 255, 0.85);
+  color: var(--dim);
+  pointer-events: none;
+  white-space: pre;
+}

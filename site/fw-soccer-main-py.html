@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>soccer_main.py - RCJA micro:bit soccer robot</title>
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<header><div class="in"><a class="name" href="index.html">RCJA micro:bit soccer robot</a>
+<nav><a href="index.html">Home</a> <a href="board/">Board viewer</a> <a href="hardware.html">Hardware</a> <a href="pinout.html">Pinout</a> <a href="makecode.html">MakeCode</a> <a href="firmware.html">Firmware</a> <a href="case.html">Case</a> <a href="bom.html">BOM</a> <a href="downloads.html">Downloads</a></nav></div></header>
+<main>
+<p><a href="firmware.html">Firmware</a> / <code>soccer_main.py</code></p>
+<h1>soccer_main.py</h1>
+<p>MakeCode Python. Full robot program for a 2-wheel tank drive. Reads all six IR receivers, works out the ball direction and strength, then drives toward the ball. Optional compass heading hold keeps the robot facing its start direction when no ball is seen. Sends debug values or loop timings to the serial port.</p>
+<p>Settings at the top: <code>LEFT_MOTOR</code> and <code>RIGHT_MOTOR</code> pick which connector is each wheel (0 = J3, 1 = J4, 2 = J5, 3 = J6), <code>SPEED</code>, <code>STEER_GAIN</code>, <code>HEADING_HOLD</code>, <code>DEBUG</code> and <code>TIMING</code>. Debug output shows in MakeCode under Show data Device.</p><p>The IR and motor code from the ir-ball and tank extensions is built in, so no extension is needed. The tank extension is not in this repository.</p><p>The first compass read runs calibration, which uses the display, so it happens before the display is turned off.</p>
+<p><a href="files/soccer_main.py" download>Download soccer_main.py</a> (10 kB)</p>
+<h2>How to load</h2>
+<p>This is MakeCode Python, not MicroPython: it uses MakeCode APIs such as <code>basic.forever</code>, <code>pins.digital_read_pin</code> and <code>DigitalPin.P6</code>. It will not run in python.microbit.org.</p><ol><li>Open <a href="https://makecode.microbit.org/">makecode.microbit.org</a> and start a new project.</li><li>Switch the editor to Python.</li><li>Replace everything in the editor with this file.</li><li>Connect the micro:bit (V2) by USB and Download.</li></ol>
+<h2>Pins and I2C</h2>
+<ul><li>IR receivers on P6, P7, P9, P10, P4, P5 (digital in, pull-up).</li><li>Motor PWM on P2, P8, P0, P1 at 1 kHz (<code>analog_set_period</code> 1000 us).</li><li>I2C writes of one byte to address 56 (<code>0x38</code>), the PCF8574A, for motor direction.</li><li>Compass (built into the micro:bit).</li><li>USB serial for debug output.</li><li>Turns the LED display off, as the display shares P3, P4, P6, P7, P9 and P10.</li></ul>
+<p>Checked against the schematic netlist:</p>
+<div class="tw"><table><thead><tr><th>Signal</th><th>In code</th><th>On board</th><th>Net</th><th>Result</th></tr></thead><tbody><tr><td>IR sensor 1</td><td><code>P6</code></td><td><code>P6</code></td><td><a class="m" href="board/#net=%2FIR_1">/IR_1</a> / <a class="m" href="board/#U1">U1</a></td><td>OK</td></tr><tr><td>IR sensor 2</td><td><code>P7</code></td><td><code>P7</code></td><td><a class="m" href="board/#net=%2FIR_2">/IR_2</a> / <a class="m" href="board/#U2">U2</a></td><td>OK</td></tr><tr><td>IR sensor 3</td><td><code>P9</code></td><td><code>P9</code></td><td><a class="m" href="board/#net=%2FIR_3">/IR_3</a> / <a class="m" href="board/#U3">U3</a></td><td>OK</td></tr><tr><td>IR sensor 4</td><td><code>P10</code></td><td><code>P10</code></td><td><a class="m" href="board/#net=%2FIR_4">/IR_4</a> / <a class="m" href="board/#U4">U4</a></td><td>OK</td></tr><tr><td>IR sensor 5</td><td><code>P4</code></td><td><code>P4</code></td><td><a class="m" href="board/#net=%2FIR_5">/IR_5</a> / <a class="m" href="board/#U5">U5</a></td><td>OK</td></tr><tr><td>IR sensor 6</td><td><code>P5</code></td><td><code>P5</code></td><td><a class="m" href="board/#net=%2FIR_6">/IR_6</a> / <a class="m" href="board/#U6">U6</a></td><td>OK</td></tr><tr><td>J3 speed (PWM)</td><td><code>P2</code></td><td><code>P2</code></td><td><a class="m" href="board/#net=%2FM1_PWMA">/M1_PWMA</a></td><td>OK</td></tr><tr><td>J4 speed (PWM)</td><td><code>P8</code></td><td><code>P8</code></td><td><a class="m" href="board/#net=%2FM1_PWMB">/M1_PWMB</a></td><td>OK</td></tr><tr><td>J5 speed (PWM)</td><td><code>P0</code></td><td><code>P0</code></td><td><a class="m" href="board/#net=%2FM2_PWMA">/M2_PWMA</a></td><td>OK</td></tr><tr><td>J6 speed (PWM)</td><td><code>P1</code></td><td><code>P1</code></td><td><a class="m" href="board/#net=%2FM2_PWMB">/M2_PWMB</a></td><td>OK</td></tr><tr><td>J3 IN1 bit</td><td><code>64</code></td><td><code>64</code></td><td><a class="m" href="board/#net=%2FM1_AIN1">/M1_AIN1</a> = U14 P6</td><td>OK</td></tr><tr><td>J4 IN1 bit</td><td><code>32</code></td><td><code>32</code></td><td><a class="m" href="board/#net=%2FM1_BIN1">/M1_BIN1</a> = U14 P5</td><td>OK</td></tr><tr><td>J5 IN1 bit</td><td><code>4</code></td><td><code>4</code></td><td><a class="m" href="board/#net=%2FM2_AIN1">/M2_AIN1</a> = U14 P2</td><td>OK</td></tr><tr><td>J6 IN1 bit</td><td><code>2</code></td><td><code>2</code></td><td><a class="m" href="board/#net=%2FM2_BIN1">/M2_BIN1</a> = U14 P1</td><td>OK</td></tr><tr><td>J3 IN2 bit</td><td><code>128</code></td><td><code>128</code></td><td><a class="m" href="board/#net=%2FM1_AIN2">/M1_AIN2</a> = U14 P7</td><td>OK</td></tr><tr><td>J4 IN2 bit</td><td><code>16</code></td><td><code>16</code></td><td><a class="m" href="board/#net=%2FM1_BIN2">/M1_BIN2</a> = U14 P4</td><td>OK</td></tr><tr><td>J5 IN2 bit</td><td><code>8</code></td><td><code>8</code></td><td><a class="m" href="board/#net=%2FM2_AIN2">/M2_AIN2</a> = U14 P3</td><td>OK</td></tr><tr><td>J6 IN2 bit</td><td><code>1</code></td><td><code>1</code></td><td><a class="m" href="board/#net=%2FM2_BIN2">/M2_BIN2</a> = U14 P0</td><td>OK</td></tr><tr><td>PCF8574A address</td><td><code>0x38</code></td><td><code>0x38</code></td><td><a class="m" href="board/#U14">U14</a></td><td>OK</td></tr></tbody></table></div>
+<p>All constants match the board.</p>
+<p>Sensor facing angles in code (sensor 1 first, 0 = forward, clockwise): 60, 0, 300, 240, 180, 120. These describe how the board is mounted on the robot and are not checked against the PCB.</p>
+<h2>Source</h2>
+<div class="tw"><pre class="src"><span class="ln">  1</span><span class="c"># =====================================================================</span>
+<span class="ln">  2</span><span class="c">#  RCJA Soccer robot - micro:bit V2 - MakeCode Python (all in one file)</span>
+<span class="ln">  3</span><span class="c">#  Same movement as soccer_main.py, but with the ir-ball and tank</span>
+<span class="ln">  4</span><span class="c">#  extension code built in, so no extension import is needed.</span>
+<span class="ln">  5</span><span class="c">#  Written so it converts cleanly to Blocks:</span>
+<span class="ln">  6</span><span class="c">#    - no classes, no bitwise operators</span>
+<span class="ln">  7</span><span class="c">#    - every variable is global (that&#x27;s how Blocks works)</span>
+<span class="ln">  8</span><span class="c">#    - names are prefixed by what they belong to: heading_, chase_, ...</span>
+<span class="ln">  9</span><span class="c">#  Drive: 2-wheel tank (differential) only</span>
+<span class="ln"> 10</span><span class="c"># =====================================================================</span>
+<span class="ln"> 11</span>
+<span class="ln"> 12</span><span class="c"># =====================================================================</span>
+<span class="ln"> 13</span><span class="c">#  1. SETTINGS - the things you tune</span>
+<span class="ln"> 14</span><span class="c"># =====================================================================</span>
+<span class="ln"> 15</span><span class="c"># Motor pins are fixed by the PCB; just pick which connector is which side</span>
+<span class="ln"> 16</span><span class="c"># 0 = J3 (M1 A), 1 = J4 (M1 B), 2 = J5 (M2 A), 3 = J6 (M2 B)</span>
+<span class="ln"> 17</span>LEFT_MOTOR = 0
+<span class="ln"> 18</span>RIGHT_MOTOR = 1
+<span class="ln"> 19</span>LEFT_REVERSED = False    <span class="c"># True if the left wheel spins backwards</span>
+<span class="ln"> 20</span>RIGHT_REVERSED = False   <span class="c"># True if the right wheel spins backwards</span>
+<span class="ln"> 21</span>PCF_ADDR = 56            <span class="c"># 0x38 = PCF8574A with A0-A2 to GND (plain PCF8574 = 32)</span>
+<span class="ln"> 22</span>
+<span class="ln"> 23</span>SAMPLE_US = 2500         <span class="c"># IR sampling window in us (~3 ball cycles)</span>
+<span class="ln"> 24</span>NO_BALL = 5              <span class="c"># ball strength % below this = no ball seen</span>
+<span class="ln"> 25</span>SPEED = 300              <span class="c"># drive speed 0..1023, start slow</span>
+<span class="ln"> 26</span>STEER_GAIN = 8           <span class="c"># how hard to turn toward the ball</span>
+<span class="ln"> 27</span>HEADING_HOLD = True      <span class="c"># use compass to face the start direction</span>
+<span class="ln"> 28</span>TURN_GAIN = 4            <span class="c"># how hard to turn back to that heading</span>
+<span class="ln"> 29</span>DEBUG = True             <span class="c"># send values to &quot;Show data Device&quot;</span>
+<span class="ln"> 30</span>DEBUG_MS = 100           <span class="c"># how often to send debug values (ms)</span>
+<span class="ln"> 31</span>TIMING = True            <span class="c"># True = send loop timings instead of IR values</span>
+<span class="ln"> 32</span>
+<span class="ln"> 33</span><span class="c"># =====================================================================</span>
+<span class="ln"> 34</span><span class="c">#  2. FIXED BY THE PCB - don&#x27;t change</span>
+<span class="ln"> 35</span><span class="c"># =====================================================================</span>
+<span class="ln"> 36</span><span class="c"># IR_1..IR_6 -&gt; P6 P7 P9 P10 P4 P5 (J2 edge pads 33 32 26 25 35 34)</span>
+<span class="ln"> 37</span>IR_PINS = [DigitalPin.P6, DigitalPin.P7, DigitalPin.P9,
+<span class="ln"> 38</span>    DigitalPin.P10, DigitalPin.P4, DigitalPin.P5]
+<span class="ln"> 39</span><span class="c"># facing angle of each sensor as fitted on the robot: 0 = forward,</span>
+<span class="ln"> 40</span><span class="c"># clockwise seen from above. As fitted on the robot: sensor 2 forward,</span>
+<span class="ln"> 41</span><span class="c"># then clockwise 1, 6, 5 (straight back), 4, 3</span>
+<span class="ln"> 42</span>IR_ANGLES = [60, 0, 300, 240, 180, 120]
+<span class="ln"> 43</span><span class="c"># motor speed (PWM) pin for J3 J4 J5 J6</span>
+<span class="ln"> 44</span>MOTOR_PWM = [AnalogPin.P2, AnalogPin.P8, AnalogPin.P0, AnalogPin.P1]
+<span class="ln"> 45</span><span class="c"># PCF8574A bit values for IN1 / IN2 of J3 J4 J5 J6</span>
+<span class="ln"> 46</span>MOTOR_IN1 = [64, 32, 4, 2]
+<span class="ln"> 47</span>MOTOR_IN2 = [128, 16, 8, 1]
+<span class="ln"> 48</span>
+<span class="ln"> 49</span><span class="c"># =====================================================================</span>
+<span class="ln"> 50</span><span class="c">#  3. WORKING VARIABLES - MakeCode needs globals created up front</span>
+<span class="ln"> 51</span><span class="c"># =====================================================================</span>
+<span class="ln"> 52</span>ir_cos: List[number] = []
+<span class="ln"> 53</span>ir_sin: List[number] = []
+<span class="ln"> 54</span>ir_counts = [0, 0, 0, 0, 0, 0]
+<span class="ln"> 55</span>ir_samples = 0
+<span class="ln"> 56</span>ir_dir = 0
+<span class="ln"> 57</span>ir_strength = 0
+<span class="ln"> 58</span>motor_speeds = [0, 0, 0, 0]
+<span class="ln"> 59</span>motor_last_byte = -1             <span class="c"># last byte sent, so unchanged writes are skipped</span>
+<span class="ln"> 60</span>heading_err = 0
+<span class="ln"> 61</span>heading_target = 0
+<span class="ln"> 62</span>chase_steer = 0
+<span class="ln"> 63</span>debug_next = 0
+<span class="ln"> 64</span>time_a = 0
+<span class="ln"> 65</span>time_b = 0
+<span class="ln"> 66</span>time_c = 0
+<span class="ln"> 67</span>time_last = 0
+<span class="ln"> 68</span>sum_ir = 0
+<span class="ln"> 69</span>sum_drive = 0
+<span class="ln"> 70</span>sum_period = 0
+<span class="ln"> 71</span>sum_samples = 0
+<span class="ln"> 72</span>sum_loops = 0
+<span class="ln"> 73</span>
+<span class="ln"> 74</span><span class="c"># =====================================================================</span>
+<span class="ln"> 75</span><span class="c">#  4. FUNCTIONS</span>
+<span class="ln"> 76</span><span class="c"># =====================================================================</span>
+<span class="ln"> 77</span>
+<span class="ln"> 78</span><span class="c"># ---------------- IR ball (was the ir_ball extension) ----------------</span>
+<span class="ln"> 79</span>def ir_setup():
+<span class="ln"> 80</span>    for i in range(6):
+<span class="ln"> 81</span>        pins.set_pull(IR_PINS[i], PinPullMode.PULL_UP)
+<span class="ln"> 82</span>        ir_cos.append(Math.cos(IR_ANGLES[i] * Math.PI / 180))
+<span class="ln"> 83</span>        ir_sin.append(Math.sin(IR_ANGLES[i] * Math.PI / 180))
+<span class="ln"> 84</span>
+<span class="ln"> 85</span>def ir_update():
+<span class="ln"> 86</span>    <span class="c"># count how often each receiver sees IR during SAMPLE_US, then</span>
+<span class="ln"> 87</span>    <span class="c"># weighted vector sum -&gt; direction, strongest sensor -&gt; strength</span>
+<span class="ln"> 88</span>    global ir_samples, ir_dir, ir_strength
+<span class="ln"> 89</span>    for i in range(6):
+<span class="ln"> 90</span>        ir_counts[i] = 0
+<span class="ln"> 91</span>    ir_samples = 0
+<span class="ln"> 92</span>    end = input.running_time_micros() + SAMPLE_US
+<span class="ln"> 93</span>    while input.running_time_micros() &lt; end:
+<span class="ln"> 94</span>        for j in range(6):
+<span class="ln"> 95</span>            <span class="c"># pin reads 0 when it sees IR, so 1 - read adds 1</span>
+<span class="ln"> 96</span>            ir_counts[j] += 1 - pins.digital_read_pin(IR_PINS[j])
+<span class="ln"> 97</span>        ir_samples += 1
+<span class="ln"> 98</span>    x = 0
+<span class="ln"> 99</span>    y = 0
+<span class="ln">100</span>    best = 0
+<span class="ln">101</span>    for k in range(6):
+<span class="ln">102</span>        x += ir_counts[k] * ir_cos[k]
+<span class="ln">103</span>        y += ir_counts[k] * ir_sin[k]
+<span class="ln">104</span>        if ir_counts[k] &gt; best:
+<span class="ln">105</span>            best = ir_counts[k]
+<span class="ln">106</span>    ir_strength = Math.round(best * 100 / max(1, ir_samples))
+<span class="ln">107</span>    <span class="c"># 0 = straight ahead, positive = clockwise, -180..180</span>
+<span class="ln">108</span>    ir_dir = Math.atan2(y, x) * 180 / Math.PI
+<span class="ln">109</span>
+<span class="ln">110</span>def ball_seen():
+<span class="ln">111</span>    return ir_strength &gt;= NO_BALL
+<span class="ln">112</span>
+<span class="ln">113</span><span class="c"># ---------------- motors (was the tank extension) ----------------</span>
+<span class="ln">114</span>def motor_setup():
+<span class="ln">115</span>    for i in range(4):
+<span class="ln">116</span>        pins.analog_write_pin(MOTOR_PWM[i], 0)
+<span class="ln">117</span>        pins.analog_set_period(MOTOR_PWM[i], 1000)   <span class="c"># 1 kHz instead of 50 Hz</span>
+<span class="ln">118</span>
+<span class="ln">119</span>def motor_apply():
+<span class="ln">120</span>    <span class="c"># one I2C byte for direction (only if it changed) and four PWM writes</span>
+<span class="ln">121</span>    global motor_last_byte
+<span class="ln">122</span>    dir_byte = 0
+<span class="ln">123</span>    for i in range(4):
+<span class="ln">124</span>        s = motor_speeds[i]
+<span class="ln">125</span>        if (i == LEFT_MOTOR and LEFT_REVERSED) or (i == RIGHT_MOTOR and RIGHT_REVERSED):
+<span class="ln">126</span>            s = 0 - s
+<span class="ln">127</span>        if s &gt; 0:
+<span class="ln">128</span>            dir_byte += MOTOR_IN1[i]
+<span class="ln">129</span>        elif s &lt; 0:
+<span class="ln">130</span>            dir_byte += MOTOR_IN2[i]
+<span class="ln">131</span>        else:
+<span class="ln">132</span>            dir_byte += MOTOR_IN1[i] + MOTOR_IN2[i]  <span class="c"># both high = brake</span>
+<span class="ln">133</span>    if dir_byte != motor_last_byte:
+<span class="ln">134</span>        pins.i2c_write_number(PCF_ADDR, dir_byte, NumberFormat.UINT8_LE, False)
+<span class="ln">135</span>        motor_last_byte = dir_byte
+<span class="ln">136</span>    for j in range(4):
+<span class="ln">137</span>        pins.analog_write_pin(MOTOR_PWM[j], min(1023, abs(Math.round(motor_speeds[j]))))
+<span class="ln">138</span>
+<span class="ln">139</span>def drive(left: number, right: number):
+<span class="ln">140</span>    <span class="c"># -1023 (full reverse) .. 1023 (full forward), 0 = brake</span>
+<span class="ln">141</span>    for i in range(4):
+<span class="ln">142</span>        motor_speeds[i] = 0
+<span class="ln">143</span>    motor_speeds[LEFT_MOTOR] = Math.constrain(left, -1023, 1023)
+<span class="ln">144</span>    motor_speeds[RIGHT_MOTOR] = Math.constrain(right, -1023, 1023)
+<span class="ln">145</span>    motor_apply()
+<span class="ln">146</span>
+<span class="ln">147</span>def spin(speed: number):
+<span class="ln">148</span>    <span class="c"># positive = clockwise (right), negative = left</span>
+<span class="ln">149</span>    drive(speed, 0 - speed)
+<span class="ln">150</span>
+<span class="ln">151</span>def stop():
+<span class="ln">152</span>    for i in range(4):
+<span class="ln">153</span>        motor_speeds[i] = 0
+<span class="ln">154</span>    motor_apply()
+<span class="ln">155</span>
+<span class="ln">156</span><span class="c"># ---------------- compass ----------------</span>
+<span class="ln">157</span>def heading_correction():
+<span class="ln">158</span>    global heading_err
+<span class="ln">159</span>    if not HEADING_HOLD:
+<span class="ln">160</span>        return 0
+<span class="ln">161</span>    heading_err = input.compass_heading() - heading_target
+<span class="ln">162</span>    while heading_err &gt; 180:
+<span class="ln">163</span>        heading_err += -360
+<span class="ln">164</span>    while heading_err &lt; -180:
+<span class="ln">165</span>        heading_err += 360
+<span class="ln">166</span>    return 0 - heading_err * TURN_GAIN
+<span class="ln">167</span>
+<span class="ln">168</span><span class="c"># ---------------- strategy ----------------</span>
+<span class="ln">169</span>def chase_ball(turn: number):
+<span class="ln">170</span>    <span class="c"># tank drive can&#x27;t strafe, so turn to face the ball</span>
+<span class="ln">171</span>    global chase_steer
+<span class="ln">172</span>    if not ball_seen():
+<span class="ln">173</span>        spin(turn)                          <span class="c"># no ball: face start heading</span>
+<span class="ln">174</span>    elif abs(ir_dir) &gt; 90:
+<span class="ln">175</span>        if ir_dir &gt; 0:                      <span class="c"># ball behind: spin toward it</span>
+<span class="ln">176</span>            spin(SPEED)
+<span class="ln">177</span>        else:
+<span class="ln">178</span>            spin(0 - SPEED)
+<span class="ln">179</span>    else:
+<span class="ln">180</span>        chase_steer = ir_dir * STEER_GAIN   <span class="c"># drive at it, steering</span>
+<span class="ln">181</span>        drive(SPEED + chase_steer, SPEED - chase_steer)
+<span class="ln">182</span>
+<span class="ln">183</span><span class="c"># ---------------- debug ----------------</span>
+<span class="ln">184</span>def timing_add():
+<span class="ln">185</span>    <span class="c"># add this loop&#x27;s stage times to the running totals</span>
+<span class="ln">186</span>    global time_last, sum_ir, sum_drive, sum_period
+<span class="ln">187</span>    global sum_samples, sum_loops
+<span class="ln">188</span>    sum_ir += time_b - time_a
+<span class="ln">189</span>    sum_drive += time_c - time_b
+<span class="ln">190</span>    sum_samples += ir_samples
+<span class="ln">191</span>    if time_last &gt; 0:
+<span class="ln">192</span>        sum_period += time_a - time_last    <span class="c"># start to start, includes everything</span>
+<span class="ln">193</span>    time_last = time_a
+<span class="ln">194</span>    sum_loops += 1
+<span class="ln">195</span>
+<span class="ln">196</span>def debug_log():
+<span class="ln">197</span>    <span class="c"># Serial output is slow (~1 ms per value), so only send every</span>
+<span class="ln">198</span>    <span class="c"># DEBUG_MS milliseconds. Keeps the loop fast and the graphs readable.</span>
+<span class="ln">199</span>    global debug_next, sum_ir, sum_drive, sum_period
+<span class="ln">200</span>    global sum_samples, sum_loops
+<span class="ln">201</span>    if DEBUG and input.running_time() &gt;= debug_next:
+<span class="ln">202</span>        debug_next = input.running_time() + DEBUG_MS
+<span class="ln">203</span>        if TIMING:
+<span class="ln">204</span>            <span class="c"># averages over the last DEBUG_MS, in microseconds</span>
+<span class="ln">205</span>            serial.write_value(<span class="s">&quot;ir_us&quot;</span>, Math.round(sum_ir / sum_loops))
+<span class="ln">206</span>            serial.write_value(<span class="s">&quot;drive_us&quot;</span>, Math.round(sum_drive / sum_loops))
+<span class="ln">207</span>            serial.write_value(<span class="s">&quot;loop_us&quot;</span>, Math.round(sum_period / sum_loops))
+<span class="ln">208</span>            serial.write_value(<span class="s">&quot;samples&quot;</span>, Math.round(sum_samples / sum_loops))
+<span class="ln">209</span>            serial.write_value(<span class="s">&quot;loops&quot;</span>, sum_loops)
+<span class="ln">210</span>        else:
+<span class="ln">211</span>            serial.write_value(<span class="s">&quot;ir1&quot;</span>, ir_counts[0])
+<span class="ln">212</span>            serial.write_value(<span class="s">&quot;ir2&quot;</span>, ir_counts[1])
+<span class="ln">213</span>            serial.write_value(<span class="s">&quot;ir3&quot;</span>, ir_counts[2])
+<span class="ln">214</span>            serial.write_value(<span class="s">&quot;ir4&quot;</span>, ir_counts[3])
+<span class="ln">215</span>            serial.write_value(<span class="s">&quot;ir5&quot;</span>, ir_counts[4])
+<span class="ln">216</span>            serial.write_value(<span class="s">&quot;ir6&quot;</span>, ir_counts[5])
+<span class="ln">217</span>        sum_ir = 0
+<span class="ln">218</span>        sum_drive = 0
+<span class="ln">219</span>        sum_period = 0
+<span class="ln">220</span>        sum_samples = 0
+<span class="ln">221</span>        sum_loops = 0
+<span class="ln">222</span>
+<span class="ln">223</span><span class="c"># =====================================================================</span>
+<span class="ln">224</span><span class="c">#  5. HARDWARE SETUP - order matters: compass before display off</span>
+<span class="ln">225</span><span class="c"># =====================================================================</span>
+<span class="ln">226</span>serial.write_line(<span class="s">&quot;boot&quot;</span>)          <span class="c"># checkpoint 1</span>
+<span class="ln">227</span>if HEADING_HOLD:
+<span class="ln">228</span>    <span class="c"># first compass read runs calibration - needs the display, so do it</span>
+<span class="ln">229</span>    <span class="c"># before the display is turned off</span>
+<span class="ln">230</span>    heading_target = input.compass_heading()
+<span class="ln">231</span>led.enable(False)        <span class="c"># P4 P6 P7 P9 P10 are LED pins, used by the IR sensors</span>
+<span class="ln">232</span>
+<span class="ln">233</span>ir_setup()
+<span class="ln">234</span>motor_setup()
+<span class="ln">235</span>
+<span class="ln">236</span>serial.write_line(<span class="s">&quot;pins done&quot;</span>)     <span class="c"># checkpoint: before first I2C write</span>
+<span class="ln">237</span>stop()
+<span class="ln">238</span>serial.write_line(<span class="s">&quot;i2c done&quot;</span>)      <span class="c"># checkpoint: after first I2C write</span>
+<span class="ln">239</span>serial.write_line(<span class="s">&quot;setup done&quot;</span>)    <span class="c"># checkpoint 2</span>
+<span class="ln">240</span>
+<span class="ln">241</span><span class="c"># =====================================================================</span>
+<span class="ln">242</span><span class="c">#  6. MAIN LOOP</span>
+<span class="ln">243</span><span class="c">#     basic.forever pauses ~20 ms after each run. The &quot;while True&quot; inside</span>
+<span class="ln">244</span><span class="c">#     means on_forever never returns, so that pause never happens.</span>
+<span class="ln">245</span><span class="c"># =====================================================================</span>
+<span class="ln">246</span>def on_forever():
+<span class="ln">247</span>    global time_a, time_b, time_c
+<span class="ln">248</span>    while True:
+<span class="ln">249</span>        time_a = input.running_time_micros()
+<span class="ln">250</span>        ir_update()                         <span class="c"># sample + work out ball angle</span>
+<span class="ln">251</span>        time_b = input.running_time_micros()
+<span class="ln">252</span>        chase_ball(heading_correction())    <span class="c"># compass + motors</span>
+<span class="ln">253</span>        time_c = input.running_time_micros()
+<span class="ln">254</span>        timing_add()
+<span class="ln">255</span>        debug_log()
+<span class="ln">256</span>basic.forever(on_forever)</pre></div>
+</main>
+<footer>Generated by <code>scripts/build-docs.py</code> from the KiCad schematic and repository files.</footer>
+</body>
+</html>

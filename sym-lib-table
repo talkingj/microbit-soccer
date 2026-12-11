@@ -1,0 +1,5 @@
+(sym_lib_table
+	(version 7)
+	(lib (name "lcsc_lib") (type "KiCad") (uri "${KIPRJMOD}/Untitled/lcsc_lib.kicad_sym") (options "") (descr "LCSC components"))
+	(lib (name "hev80") (type "KiCad") (uri "${KIPRJMOD}/Untitled/local_symbols.kicad_sym") (options "") (descr "WingTAT HEV80LP03BK micro:bit edge-slot connector -- was mislabeled as MIC127-140-A01"))
+)

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>micro:bit soccer robot</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="viewer3d.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<header id="toolbar">
+  <a id="docs-link" href="../">Docs</a>
+  <span class="sep"></span>
+  <span id="title">micro:bit soccer robot</span>
+  <span class="sep"></span>
+  <span id="search-wrap">
+    <input id="search" type="search" placeholder="Find ref, value or net" autocomplete="off" spellcheck="false" aria-label="Find">
+    <ul id="results" role="listbox" hidden></ul>
+  </span>
+  <span class="sep"></span>
+  <span id="layers"></span>
+  <span class="sep"></span>
+  <button id="fit" type="button" title="Fit both views (F)">Fit</button>
+</header>
+<main id="panes">
+  <section class="pane" id="pane-sch">
+    <div class="view" id="view-sch"><div class="msg">Loading schematic</div></div>
+    <div class="label">Schematic</div>
+  </section>
+  <section class="pane" id="pane-pcb">
+    <div class="view" id="view-pcb"><div class="msg">Loading board</div></div>
+    <div class="view" id="view-3d" hidden></div>
+    <div class="label">PCB</div>
+    <div id="pcb-tabs" role="tablist"><button type="button" role="tab" data-view="pcb" class="on" aria-selected="true">PCB</button><button type="button" role="tab" data-view="3d" aria-selected="false">3D</button></div>
+  </section>
+</main>
+<footer id="status"><span class="dim">Click a part or search. Drag to pan, wheel to zoom, double-click or F to fit, Esc to clear.</span></footer>
+<div id="tip" hidden></div>
+<script src="app.js"></script>
+<script type="module" src="viewer3d.js"></script>
+</body>
+</html>
