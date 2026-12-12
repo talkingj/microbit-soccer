@@ -34,3 +34,4 @@ python3 scripts/build-docs.py
 
 Hardware (KiCad files, case models): CERN-OHL-P v2, see `LICENSE-HARDWARE`.
 Code and docs: MIT, see `LICENSE`.
+`shell/fusion/microbit-edge-connector-J2.step` is the 4UCON 17809 model by Ray Benitez from [anthonykirby/kicad_microbit_connector](https://github.com/anthonykirby/kicad_microbit_connector), GPL v3.

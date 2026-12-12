@@ -33,7 +33,7 @@ addEventListener('message', (ev) => {
   const m = ev.data;
   if (!m || m.source !== 'makecode') return;
   if (m.type === 'renderready') todo.forEach((s) => f.contentWindow.postMessage(
-    { type: 'renderblocks', id: s.key, code: s.code, options: { package: ${JSON.stringify(PKG)} } }, '*'));
+    { type: 'renderblocks', id: s.key, code: s.code, options: { package: ${JSON.stringify(PKG)}, snippetMode: !!s.snippetMode } }, '*'));
   if (m.type === 'renderblocks') window.done[m.id] = m.error ? { error: String(m.error) } : { uri: m.uri };
 });
 </script>`;

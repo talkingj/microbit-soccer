@@ -1,14 +1,15 @@
 # Fusion case exports
 
-STL exports of the robot body from Fusion 360 (Oct 2026), copied from ~/Downloads.
-All parts share one frame, in mm, with Z up and the board centred on the origin.
+`scripts/build-3d.sh` turns these into `site/board/models/robot.glb` (the 3D tab and `site/board/robot.html`).
+Re-export from Fusion, drop the file here and re-run the script.
 
-| File | Source | Part |
-| --- | --- | --- |
-| body.stl | test12.stl | Hex body (board sits inside) |
-| lid.stl | lid3.stl | Lid |
-| battery-frame.stl | f1.stl | Battery frame on top |
-| mount.stl | f2.stl | Small mount under the battery frame |
-| _board-reference.stl | PCB_Print.stl | Board in the same frame, used only to align the case to KiCad |
+| File | Part |
+| --- | --- |
+| test12.obj | Full Fusion assembly (OBJ, any name; newest .obj wins). Case parts come from here; its PCB and components are dropped and the KiCad board is used instead. Frame and units are found from its board solid. |
+| microbit-edge-connector-J2.step | micro:bit edge connector at J2, board frame (GPL, from anthonykirby/kicad_microbit_connector) |
+| body.stl, lid.stl | Older separate exports (Oct 2026). Skipped when the assembly has the same part. |
+| battery-frame.stl, mount.stl | Battery frame and mount, not in the assembly yet: shown as "Top frame" (off by default) |
+| _board-reference.stl | Board in the old export frame, not used |
 
-Motor brackets were exported in their own local frame, so they're not included.
+The separate STLs share an older frame, 1 mm lower and 0.3 mm off in Y; the build matches body.stl to the
+assembly body and shifts them to suit. Motor brackets were exported in their own local frame, so they're not included.

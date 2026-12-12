@@ -63,3 +63,7 @@
   pointer-events: none;
   white-space: pre;
 }
+
+/* robot.html: robot only, full bleed */
+body.embed #view-3d .msg { top: 6px; }
+body.embed .v3-bar { left: 6px; bottom: 6px; }
