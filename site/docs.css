@@ -102,8 +102,19 @@ img.blk { display: block; max-width: 100%; height: auto; }
 .label { color: var(--muted); font-size: 0.875em; }
 figure.diagram { margin: 0 0 16px; max-width: 560px; }
 figure.diagram svg { display: block; width: 100%; height: auto; }
-figure.diagram .ray { stroke: var(--accent); stroke-width: 0.8; }
-figure.diagram .ink-fill { fill: var(--accent); }
-figure.diagram .dot { fill: var(--paper); stroke: var(--accent); stroke-width: 0.6; }
+figure.diagram .ray { stroke: var(--accent); stroke-width: 1.1; }
+figure.diagram .ray-edge { stroke: var(--paper); stroke-width: 2.1; }
+figure.diagram .tip { fill: var(--accent); stroke: var(--paper); stroke-width: 1; }
+figure.diagram .dot { fill: var(--paper); stroke: var(--ink); stroke-width: 0.8; }
 figure.diagram .num { font: 600 5px var(--font); fill: var(--ink); text-anchor: middle; }
 figure.diagram .front { font: 600 5px var(--font); fill: var(--ink); text-anchor: middle; }
+
+/* ports diagram */
+figure.ports { margin: 0 0 16px; }
+.ports-scroll { overflow-x: auto; }
+figure.ports svg { display: block; width: 100%; height: auto; }
+@media (max-width: 820px) { figure.ports svg { min-width: 720px; } }
+figure.ports .lead { fill: none; stroke: var(--ink); stroke-width: 2; }
+figure.ports .lead-edge { fill: none; stroke: var(--paper); stroke-width: 5; }
+figure.ports .pin { fill: var(--paper); stroke: var(--ink); stroke-width: 2.5; }
+figure.ports .lbl { font: 28px var(--font); fill: var(--ink); }

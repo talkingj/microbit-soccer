@@ -1,9 +1,13 @@
 ---
-title: The board
-group: Robot
-slug: the-board
+title: The IR sensor
+group: Hardware
+slug: ir-sensor
 ---
 {{ robot-3d }}
+
+## Ports
+
+{{ ports-diagram }}
 
 ## Parts
 

@@ -3,8 +3,8 @@ title: Overview
 group:
 slug: index
 ---
-![The soccer robot with a micro:bit in it](img/robot.png)
+![The micro:bit IR sensor in its case](img/robot.png)
 
-A BBC micro:bit soccer robot for RoboCup Junior.
+A micro:bit IR sensor for RoboCup Junior soccer.
 
 [Getting started](start.html)

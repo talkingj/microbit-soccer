@@ -25,7 +25,7 @@ from urllib.parse import quote
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = os.path.join(ROOT, "site")
 SCH = os.path.join(ROOT, "Untitled.kicad_sch")
-PROJECT = "RCJA micro:bit soccer robot"
+PROJECT = "RCJA micro:bit IR sensor"
 
 
 # PCF8574A 7-bit base address (NXP datasheet: 0111 A2 A1 A0).
@@ -452,8 +452,8 @@ SEE_ALSO = {
     "setThreshold": ["ballSeen"], "setSensor": ["sensorReading"],
     "setTarget": ["error"], "error": ["setTarget", "correction"], "correction": ["error", "spin"],
 }
-EXTRA_LINKS = {"direction": ['<a href="the-board.html#ball-sensors">ball sensor directions</a>'],
-               "sensorReading": ['<a href="the-board.html#ball-sensors">ball sensor directions</a>']}
+EXTRA_LINKS = {"direction": ['<a href="ir-sensor.html#ball-sensors">ball sensor directions</a>'],
+               "sensorReading": ['<a href="ir-sensor.html#ball-sensors">ball sensor directions</a>']}
 NS_PAGE = {"tank": "blocks-motors.html", "irBall": "blocks-ir-ball.html", "heading": "blocks-compass.html"}
 
 
@@ -535,7 +535,7 @@ BLENDER = os.environ.get("BLENDER", "/Applications/Blender.app/Contents/MacOS/Bl
 
 
 def render_sensors():
-    """Top-down robot render for the sensor diagram (scripts/render-sensors.py), only when stale."""
+    """Top-down render of the IR sensor for the ball sensor diagram (scripts/render-sensors.py), only when stale."""
     if not os.path.exists(SENSORS_GLB):
         return
     if os.path.exists(SENSORS_PNG) and os.path.getmtime(SENSORS_PNG) >= os.path.getmtime(SENSORS_GLB):
@@ -550,7 +550,7 @@ HERO_PNG = os.path.join(SITE, "img", "robot.png")
 
 
 def render_hero():
-    """Three-quarter render of the assembled robot for the home page (scripts/render-hero.py), only when stale."""
+    """Three-quarter render of the IR sensor for the home page (scripts/render-hero.py), only when stale."""
     if not os.path.exists(SENSORS_GLB):
         return
     if os.path.exists(HERO_PNG) and os.path.getmtime(HERO_PNG) >= os.path.getmtime(SENSORS_GLB):
@@ -559,6 +559,69 @@ def render_hero():
              SENSORS_GLB, HERO_PNG, "1600"])
     if not os.path.exists(HERO_PNG):
         sys.stderr.write("render-hero failed:\n" + r.stdout[-2000:] + r.stderr[-2000:])
+
+
+PORTS_PREFIX = os.path.join(SITE, "img", "ports")
+PORTS_VIEW = "front-left"
+# Board ref -> the name used on the site.
+PORT_NAMES = {"J2": "micro:bit slot", "J3": "Motor port 1", "J4": "Motor port 2", "J5": "Motor port 3",
+              "J6": "Motor port 4", "J1": "Battery port", "SW1": "Power switch", "LED1": "Battery display"}
+
+
+def render_ports():
+    """Three-quarter render with port positions (scripts/render-ports.py), only when stale."""
+    if not os.path.exists(SENSORS_GLB):
+        return
+    js = PORTS_PREFIX + ".json"
+    if os.path.exists(js) and os.path.getmtime(js) >= os.path.getmtime(SENSORS_GLB):
+        return
+    r = run([BLENDER, "-b", "-P", os.path.join(ROOT, "scripts", "render-ports.py"), "--",
+             SENSORS_GLB, PORTS_PREFIX, "1400"])
+    if not os.path.exists(js):
+        sys.stderr.write("render-ports failed:\n" + r.stdout[-2000:] + r.stderr[-2000:])
+
+
+def ports_svg():
+    """The render with a label for each port: leader lines out to two columns beside the case."""
+    js = PORTS_PREFIX + ".json"
+    if not os.path.exists(js):
+        return ""
+    view = json.load(open(js, encoding="utf-8")).get(PORTS_VIEW)
+    if not view:
+        return ""
+    W, H = view["size"]
+    x0, y0, x1, y1 = view["box"]
+    cx = (x0 + x1) / 2
+    gap, colw, step, pad = 36, 240, 62, 30
+    left = sorted([(xy, r) for r, xy in view["ports"].items() if r in PORT_NAMES and xy[0] < cx], key=lambda t: t[0][1])
+    right = sorted([(xy, r) for r, xy in view["ports"].items() if r in PORT_NAMES and xy[0] >= cx], key=lambda t: t[0][1])
+
+    def place(items):
+        ys, last = [], -1e9
+        for (x, y), _ in items:
+            last = max(y, last + step)
+            ys.append(last)
+        if ys and ys[-1] > y1:                     # keep the column beside the case
+            shift = ys[-1] - y1
+            ys = [v - shift for v in ys]
+        return ys
+
+    vx0, vx1 = x0 - gap - colw, x1 + gap + colw
+    vy0, vy1 = y0 - pad, y1 + pad
+    out = ['<figure class="ports"><div class="ports-scroll"><svg viewBox="%g %g %g %g" role="img" '
+           'aria-label="The IR sensor in its case, with each port labelled">' % (vx0, vy0, vx1 - vx0, vy1 - vy0)]
+    out.append('<image href="img/ports-%s.png" x="0" y="0" width="%d" height="%d"/>' % (PORTS_VIEW, W, H))
+    for items, side in ((left, -1), (right, 1)):
+        for ((px, py), r), ly in zip(items, place(items)):
+            tx = x0 - gap if side < 0 else x1 + gap
+            lx = tx + (8 if side < 0 else -8)
+            path = "M%.1f %.1f L%.1f %.1f L%.1f %.1f" % (lx, ly, lx - side * 24, ly, px, py)   # out, then to the port
+            out.append('<path d="%s" class="lead-edge"/><path d="%s" class="lead"/>' % (path, path))
+            out.append('<circle cx="%.1f" cy="%.1f" r="7" class="pin"/>' % (px, py))
+            out.append('<text x="%.1f" y="%.1f" class="lbl" text-anchor="%s">%s</text>'
+                       % (tx - side * 4, ly + 9, "end" if side < 0 else "start", e(PORT_NAMES[r])))
+    out.append("</svg></div></figure>")
+    return "".join(out)
 
 
 def sensor_layout(ext):
@@ -595,18 +658,19 @@ def sensor_svg(ext):
         sys.stderr.write("WARNING sensor angles disagree with positions: %s\n" % "; ".join(bad))
     h = SENSORS_MM / 2
     out = ['<figure class="diagram"><svg viewBox="%g %g %g %g" role="img" '
-           'aria-label="Robot from above with the six ball sensors numbered and the way each one faces">'
+           'aria-label="The IR sensor from above, with the six ball sensors numbered and the way each one faces">'
            % (-h, -h, SENSORS_MM, SENSORS_MM)]
     if os.path.exists(SENSORS_PNG):
         out.append('<image href="img/sensors-top.png" x="%g" y="%g" width="%g" height="%g"/>' % (-h, -h, SENSORS_MM, SENSORS_MM))
     out.append('<defs><marker id="tip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" '
-               'orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ink-fill"/></marker></defs>')
+               'orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="tip"/></marker></defs>')
     out.append('<text x="0" y="%g" class="front">Front</text>' % (-h + 6))
     for n, r, u, v, a in layout:
         dx, dy = math.sin(math.radians(a)), -math.cos(math.radians(a))
         x1, y1 = u + dx * 2, v + dy * 2
         x2, y2 = u + dx * 13, v + dy * 13
         cx, cy = u - dx * 7, v - dy * 7
+        out.append('<line x1="%.2f" y1="%.2f" x2="%.2f" y2="%.2f" class="ray-edge"/>' % (x1, y1, x2, y2))
         out.append('<line x1="%.2f" y1="%.2f" x2="%.2f" y2="%.2f" class="ray" marker-end="url(#tip)"/>' % (x1, y1, x2, y2))
         out.append('<circle cx="%.2f" cy="%.2f" r="4.6" class="dot"/><text x="%.2f" y="%.2f" class="num">%d</text>'
                    % (cx, cy, cx, cy + 1.7, n))
@@ -627,7 +691,8 @@ CONTENT = os.path.join(ROOT, "content")
 
 # Marker -> what it inserts (also listed in the editor's Insert menu).
 MARKERS = {
-    "{{ robot-3d }}": "3D model of the robot",
+    "{{ robot-3d }}": "3D model of the IR sensor",
+    "{{ ports-diagram }}": "Ports diagram (3D view with labels)",
     "{{ sensor-diagram }}": "Ball sensor diagram (top view)",
     "{{ blocks motors }}": "Motors blocks",
     "{{ blocks motors more }}": "Motors blocks, more",
@@ -750,7 +815,9 @@ def slugify(text, used):
 def expand_marker(name, ctx):
     words = name.split()
     if words == ["robot-3d"]:
-        return '<iframe class="model" src="board/robot.html" title="3D model of the robot"></iframe>'
+        return '<iframe class="model" src="board/robot.html" title="3D model of the IR sensor"></iframe>'
+    if words == ["ports-diagram"]:
+        return ports_svg()
     if words == ["sensor-diagram"]:
         return sensor_svg(ctx["ext"])
     if words and words[0] == "blocks" and len(words) in (2, 3) and words[1] in BLOCK_FILES:
@@ -931,6 +998,7 @@ def main():
     os.makedirs(os.path.join(SITE, "img"), exist_ok=True)
     render_hero()
     render_sensors()
+    render_ports()
     pages, site = load_pages(), load_site()
     clean({p["file"] for p in pages})
     ctx = make_ctx(pages)

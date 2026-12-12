@@ -1,10 +1,10 @@
-# RCJA micro:bit soccer robot
+# RCJA micro:bit IR sensor
 
 Carrier PCB for a RoboCup Junior Australia soccer robot built around a BBC micro:bit: battery input, 9 V boost, two TB6612FNG motor drivers, six IR receivers for ball tracking and a 3-digit battery display.
 
 Docs and interactive board viewer: **https://talkingj.github.io/microbit-soccer/**
 
-![The robot](site/img/robot.png)
+![The micro:bit IR sensor in its case](site/img/robot.png)
 
 ## Contents
 

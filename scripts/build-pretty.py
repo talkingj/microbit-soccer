@@ -6,7 +6,7 @@ blender -b --factory-startup -P scripts/build-pretty.py -- board.glb parts.obj p
   parts.obj   case, J2, micro:bit and extra parts in board-frame mm (o = object name, usemtl = material key)
   parts.json  {"objects": {name: {"group", "smooth"}}, "colors": {material key: [r, g, b] 0-255}}
 
-  parts.json "screws": [{x, y, z (head seat), size, length, group}] from build-3d.py's hole search
+  parts.json "screws": [{x, y, z (head seat), dir (head direction, default +Z), size, length, group}] from build-3d.py's hole search
 
 Output nodes (glTF root): board (KiCad parts + J2), microbit, case-body, case-lid, case-other, case-frame,
 screws (screws-board, screws-body, ...: ISO 7380 button heads, one shared mesh per size/length).
@@ -19,6 +19,7 @@ import sys
 
 import bmesh
 import bpy
+from mathutils import Vector
 
 argv = sys.argv[sys.argv.index('--') + 1:]
 BOARD, PARTS, MANIFEST, OUT = argv[:4]
@@ -210,6 +211,9 @@ def add_screws(screws, colors):
         o = bpy.data.objects.new('screw-%d' % (i + 1), meshes[key])
         bpy.context.scene.collection.objects.link(o)
         o.location = (sc['x'] * 1e-3, sc['y'] * 1e-3, sc['z'] * 1e-3)
+        if sc.get('dir'):                                           # head faces dir (side screws)
+            o.rotation_mode = 'QUATERNION'
+            o.rotation_quaternion = Vector((0, 0, 1)).rotation_difference(Vector(sc['dir']))
         g = group(sc['group'])
         g.parent = root
         o.parent = g

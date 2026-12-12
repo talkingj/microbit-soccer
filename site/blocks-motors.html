@@ -3,18 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Motors - RCJA micro:bit soccer robot</title>
-<meta name="description" content="Blocks and guides for the RCJA micro:bit soccer robot, for teachers and students.">
+<title>Motors - RCJA micro:bit IR sensor</title>
+<meta name="description" content="Blocks and guides for the RCJA micro:bit IR sensor, for teachers and students.">
 <link rel="stylesheet" href="docs.css">
 <script>document.documentElement.classList.add('js');</script>
 <noscript><style>.v-js, .v-py { display: block; }</style></noscript>
 <script src="docs.js" defer></script>
 </head>
 <body>
-<header class="top"><a class="site" href="index.html">RCJA micro:bit soccer robot</a>
+<header class="top"><a class="site" href="index.html">RCJA micro:bit IR sensor</a>
 <button type="button" class="menu" aria-controls="side" aria-expanded="false">Menu</button></header>
 <div class="layout">
-<nav class="side" id="side" aria-label="Pages"><ul><li><a href="index.html">Overview</a></li><li><a href="start.html">Getting started</a></li></ul><p class="group">Robot</p><ul><li><a href="the-board.html">The board</a></li><li><a href="setup.html">Setting up a robot</a></li></ul><p class="group">Blocks</p><ul><li><a href="blocks-motors.html" aria-current="page">Motors</a></li><li><a href="blocks-ir-ball.html">IR Ball</a></li><li><a href="blocks-compass.html">Compass</a></li></ul><p class="group">Examples</p><ul><li><a href="example.html">Chase the ball</a></li></ul></nav>
+<nav class="side" id="side" aria-label="Pages"><ul><li><a href="index.html">Overview</a></li><li><a href="start.html">Getting started</a></li></ul><p class="group">Hardware</p><ul><li><a href="ir-sensor.html">The IR sensor</a></li><li><a href="setup.html">Setting up</a></li></ul><p class="group">Blocks</p><ul><li><a href="blocks-motors.html" aria-current="page">Motors</a></li><li><a href="blocks-ir-ball.html">IR Ball</a></li><li><a href="blocks-compass.html">Compass</a></li></ul><p class="group">Examples</p><ul><li><a href="example.html">Chase the ball</a></li></ul></nav>
 <main>
 <h1>Motors</h1>
 <div class="switch" role="group" aria-label="Show code as" hidden><button type="button" data-lang="blocks" aria-pressed="true">Blocks</button><button type="button" data-lang="js" aria-pressed="false">JavaScript</button><button type="button" data-lang="py" aria-pressed="false">Python</button></div>
@@ -33,7 +33,7 @@
 <dl class="man"><dt>Synopsis</dt><dd><div class="v v-blocks"><img class="blk" src="img/blocks/42a037251e4f8f8e.png" width="336" height="56" alt="tank.setAddress(56)"></div><div class="v v-js"><div class="code"><pre><code>tank.setAddress(56)</code></pre></div></div><div class="v v-py"><div class="code"><pre><code>tank.set_address(56)</code></pre></div></div></dd><dt>Parameters</dt><dd><dl class="params"><dt><code>addr</code></dt><dd>default 56</dd></dl></dd><dt>Description</dt><dd>Set the address of the motor direction chip. Leave it at 56 on this board.</dd></dl>
 <h2 id="tank-setMotor"><code>tank.setMotor</code></h2>
 <dl class="man"><dt>Synopsis</dt><dd><div class="v v-blocks"><img class="blk" src="img/blocks/e16ae909f30bb896.png" width="282" height="58" alt="tank.setMotor(MotorPort.Port1, 300)"></div><div class="v v-js"><div class="code"><pre><code>tank.setMotor(MotorPort.Port1, 300)</code></pre></div></div><div class="v v-py"><div class="code"><pre><code>tank.set_motor(MotorPort.Port1, 300)</code></pre></div></div></dd><dt>Parameters</dt><dd><dl class="params"><dt><code>port</code></dt><dd>motor port 1 to 4</dd><dt><code>speed</code></dt><dd>-1023 to 1023</dd></dl></dd><dt>Description</dt><dd>Run one motor by itself, for testing which is which.</dd><dt>See also</dt><dd><a href="#tank-drive"><code>tank.drive</code></a>, <a href="#tank-reverse"><code>tank.reverse</code></a></dd></dl>
-<nav class="pn" aria-label="Previous and next"><a class="prev" href="setup.html"><span>Previous</span>Setting up a robot</a><a class="next" href="blocks-ir-ball.html"><span>Next</span>IR Ball</a></nav>
+<nav class="pn" aria-label="Previous and next"><a class="prev" href="setup.html"><span>Previous</span>Setting up</a><a class="next" href="blocks-ir-ball.html"><span>Next</span>IR Ball</a></nav>
 <p class="foot">Hardware files (KiCad, case, parts list) are <a href="https://github.com/talkingj/microbit-soccer">on GitHub</a>.</p>
 </main>
 <nav class="toc" aria-label="On this page"><p class="group">On this page</p><ul><li><a href="#tank-drive">tank.drive</a></li><li><a href="#tank-stop">tank.stop</a></li><li><a href="#more-blocks">More blocks</a></li><li><a href="#tank-spin">tank.spin</a></li><li><a href="#tank-setMotors">tank.setMotors</a></li><li><a href="#tank-reverse">tank.reverse</a></li><li><a href="#tank-setAddress">tank.setAddress</a></li><li><a href="#tank-setMotor">tank.setMotor</a></li></ul></nav>

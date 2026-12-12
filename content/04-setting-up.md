@@ -1,6 +1,6 @@
 ---
-title: Setting up a robot
-group: Robot
+title: Setting up
+group: Hardware
 slug: setup
 ---
 TBC

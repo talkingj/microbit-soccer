@@ -686,14 +686,48 @@ def metric_size(d):
     return None
 
 
-def find_holes(tris):
+def wall_axes(tris, min_area=40.0):
+    """Horizontal axes normal to the mesh's big vertical flat faces (e.g. the 3 axes of a hex body's walls)."""
+    n = np.cross(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0])
+    a = np.linalg.norm(n, axis=1)
+    n = n / np.maximum(a, 1e-12)[:, None]
+    m = np.abs(n[:, 2]) < 0.02
+    ang = np.round(np.degrees(np.arctan2(n[m, 1], n[m, 0])) % 180).astype(int) % 180
+    area = np.bincount(ang, weights=a[m] / 2, minlength=180)
+    out = []
+    for d in np.argsort(-area):
+        if area[d] < min_area:
+            break
+        if all(min(abs(d - e), 180 - abs(d - e)) > 5 for e in out):
+            out.append(int(d))
+    return [np.array([np.cos(np.radians(d)), np.sin(np.radians(d)), 0.0]) for d in out]
+
+
+def find_holes_axis(tris, axis, min_cover=1.0):
+    """Circular holes along any axis: rotate the axis to Z, find_holes, rotate back.
+    -> [(point on the axis (3,), axis (3,), dia, s0, s1)]: the hole spans point + axis * s0 .. s1"""
+    z = np.asarray(axis, float) / np.linalg.norm(axis)
+    x = np.cross([0, 0, 1.0], z) if abs(z[2]) < 0.9 else np.array([1.0, 0, 0])
+    x /= np.linalg.norm(x)
+    y = np.cross(z, x)
+    R = np.stack([x, y, z])                       # world -> local
+    out = []
+    for cx, cy, d, s0, s1 in find_holes(tris @ R.T, min_cover):
+        c = R.T @ np.array([cx, cy, 0.0])
+        out.append((c, z, d, s0, s1))
+    return out
+
+
+def find_holes(tris, min_cover=1.0):
     """Vertical circular holes in a mesh: connected rings of vertical wall faces that fit a circle and whose
-    normals point at the axis. -> [(x, y, dia, z0, z1)]"""
+    normals point at the axis. min_cover < 1 also accepts part circles (a counterbore cut by the wall top).
+    -> [(x, y, dia, z0, z1)]"""
     import scipy.sparse as sp
     from scipy.sparse.csgraph import connected_components
     n = np.cross(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0])
     n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
-    wall = np.abs(n[:, 2]) < 0.05
+    chord = np.ptp(tris[:, :, :2], axis=1).max(1)
+    wall = (np.abs(n[:, 2]) < 0.05) & (chord < 2.0)  # facets of round holes are short across; flat walls aren't
     W, nw = tris[wall], n[wall]
     if not len(W):
         return []
@@ -716,7 +750,7 @@ def find_holes(tris):
         ang = np.arctan2(P[:, 1] - c[1], P[:, 0] - c[0])
         cover = len(np.unique(np.floor(ang / (2 * np.pi) * 8))) / 8
         inward = (((c[:2] - W[m].mean(1)[:, :2]) * nw[m][:, :2]).sum(1) > 0).mean()
-        if res.max() < 0.08 and cover > 0.99 and inward > 0.5:
+        if res.max() < 0.08 and cover > min_cover - 0.01 and inward > 0.5:
             out.append((c[0], c[1], 2 * r, P[:, 2].min(), P[:, 2].max()))
     return out
 
@@ -771,6 +805,65 @@ def plan_screws(board, parts, explode_group):
         print('    screw M%g x %d at (%.2f, %.2f), head on z=%.2f, through %s%s'
               % (s_['size'], s_['length'], s_['x'], s_['y'], s_['z'], ' + '.join(s_['fastens']),
                  ', head in a %.1f mm counterbore' % s_['bore'] if s_['bore'] else ''))
+    screws += plan_side_screws(parts, explode_group)
+    return screws
+
+
+def plan_side_screws(parts, explode_group):
+    """Screws in horizontal holes (through the case walls). Heads outside (in a counterbore when there is one),
+    shafts pointing at the robot's centre. Coaxial holes in parts further in are fastened too; with nothing
+    inside the screw is the shortest standard length that passes the wall."""
+    holes, bores = [], []
+    for name, tris in parts.items():
+        for ax in wall_axes(tris):
+            for p, a, d, s0, s1 in find_holes_axis(tris, ax):
+                if metric_size(d):
+                    holes.append((p, a, d, s0, s1, name))
+            for p, a, d, s0, s1 in find_holes_axis(tris, ax, 0.6):
+                if not metric_size(d):
+                    bores.append((p, a, d, s0, s1, name))
+
+    def coaxial(h, g):
+        if abs(np.dot(h[1], g[1])) < 0.995:
+            return False
+        v = g[0] - h[0]
+        return np.linalg.norm(v - np.dot(v, h[1]) * h[1]) < 1.0
+
+    used, screws = set(), []
+    for i, h in enumerate(holes):
+        if i in used:
+            continue
+        axis = [j for j, g in enumerate(holes) if j not in used and coaxial(h, g)]
+        used.update(axis)
+        grp = [holes[j] for j in axis]
+        a = h[1]
+        mid = h[0] + a * (h[3] + h[4]) / 2
+        out = a if np.dot(mid[:2], a[:2]) > 0 else -a       # pointing away from the robot centre
+
+        def span(g):                                        # hole ends in "outward" coordinates along h's line
+            ends = [np.dot(g[0] + g[1] * t - h[0], out) for t in (g[3], g[4])]
+            return min(ends), max(ends)
+        spans = [span(g) for g in grp]
+        k = int(np.argmax([e[1] for e in spans]))
+        seat = spans[k][1]
+        inner = min(e[0] for e in spans)
+        bore = [b for b in bores if coaxial(h, b) and abs(span(b)[0] - seat) < 0.1]
+        stack = seat - inner
+        names = sorted({g[5] for g in grp})
+        want = stack - 0.5 if len(names) > 1 else stack + 1  # fastens something inside / just passes the wall
+        length = next((L for L in LENGTHS if L >= want), LENGTHS[-1])
+        pos = h[0] + out * seat
+        size = metric_size(min(g[2] for g in grp))[0]
+        screws.append({'x': round(pos[0], 3), 'y': round(pos[1], 3), 'z': round(pos[2], 3),
+                       'dir': [round(v, 4) for v in out], 'size': size, 'length': length,
+                       'group': 'screws-' + explode_group.get(grp[k][5], 'body'), 'fastens': names,
+                       'bore': round(bore[0][2], 2) if bore else None})
+        sc = screws[-1]
+        print('    side hole dia %s in %s, axis %.0f deg, wall %.2f mm%s -> screw M%g x %d, head at (%.2f, %.2f, %.2f)'
+              % (' / '.join('%.2f' % g[2] for g in grp), ' + '.join(names),
+                 np.degrees(np.arctan2(out[1], out[0])), spans[k][1] - spans[k][0],
+                 ', %.2f mm counterbore' % sc['bore'] if sc['bore'] else ', no counterbore',
+                 size, length, pos[0], pos[1], pos[2]))
     return screws
 
 

@@ -186,10 +186,3 @@ basic.forever(on_forever)
 ## 8. Try it
 
 Download to the micro:bit, switch the robot on and roll the ball past it.
-
-## Try next
-
-- Watch ball direction and ball strength in Show data Device as you move the ball.
-- Turn more smoothly: left 300 + direction × 4, right 300 - direction × 4.
-- Slow down when ball strength is high, so you don't push the ball away.
-- Can't see the ball? Use heading error to turn back to face the goal.

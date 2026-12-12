@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The IR sensor - RCJA micro:bit IR sensor</title>
+<meta name="description" content="Blocks and guides for the RCJA micro:bit IR sensor, for teachers and students.">
+<link rel="stylesheet" href="docs.css">
+<script>document.documentElement.classList.add('js');</script>
+<noscript><style>.v-js, .v-py { display: block; }</style></noscript>
+<script src="docs.js" defer></script>
+</head>
+<body>
+<header class="top"><a class="site" href="index.html">RCJA micro:bit IR sensor</a>
+<button type="button" class="menu" aria-controls="side" aria-expanded="false">Menu</button></header>
+<div class="layout">
+<nav class="side" id="side" aria-label="Pages"><ul><li><a href="index.html">Overview</a></li><li><a href="start.html">Getting started</a></li></ul><p class="group">Hardware</p><ul><li><a href="ir-sensor.html" aria-current="page">The IR sensor</a></li><li><a href="setup.html">Setting up</a></li></ul><p class="group">Blocks</p><ul><li><a href="blocks-motors.html">Motors</a></li><li><a href="blocks-ir-ball.html">IR Ball</a></li><li><a href="blocks-compass.html">Compass</a></li></ul><p class="group">Examples</p><ul><li><a href="example.html">Chase the ball</a></li></ul></nav>
+<main>
+<h1>The IR sensor</h1>
+<iframe class="model" src="board/robot.html" title="3D model of the IR sensor"></iframe>
+<h2 id="ports">Ports</h2>
+<figure class="ports"><div class="ports-scroll"><svg viewBox="60 198 1305 702" role="img" aria-label="The IR sensor in its case, with each port labelled"><image href="img/ports-front-left.png" x="0" y="0" width="1400" height="1008"/><path d="M308.0 444.1 L332.0 444.1 L676.0 457.9" class="lead-edge"/><path d="M308.0 444.1 L332.0 444.1 L676.0 457.9" class="lead"/><circle cx="676.0" cy="457.9" r="7" class="pin"/><text x="304.0" y="453.1" class="lbl" text-anchor="end">micro:bit slot</text><path d="M308.0 684.0 L332.0 684.0 L430.3 697.8" class="lead-edge"/><path d="M308.0 684.0 L332.0 684.0 L430.3 697.8" class="lead"/><circle cx="430.3" cy="697.8" r="7" class="pin"/><text x="304.0" y="693.0" class="lbl" text-anchor="end">Motor port 1</text><path d="M308.0 746.0 L332.0 746.0 L484.2 711.8" class="lead-edge"/><path d="M308.0 746.0 L332.0 746.0 L484.2 711.8" class="lead"/><circle cx="484.2" cy="711.8" r="7" class="pin"/><text x="304.0" y="755.0" class="lbl" text-anchor="end">Motor port 2</text><path d="M308.0 808.0 L332.0 808.0 L641.1 752.1" class="lead-edge"/><path d="M308.0 808.0 L332.0 808.0 L641.1 752.1" class="lead"/><circle cx="641.1" cy="752.1" r="7" class="pin"/><text x="304.0" y="817.0" class="lbl" text-anchor="end">Motor port 3</text><path d="M308.0 870.0 L332.0 870.0 L698.7 767.1" class="lead-edge"/><path d="M308.0 870.0 L332.0 870.0 L698.7 767.1" class="lead"/><circle cx="698.7" cy="767.1" r="7" class="pin"/><text x="304.0" y="879.0" class="lbl" text-anchor="end">Motor port 4</text><path d="M1117.0 467.1 L1093.0 467.1 L912.3 467.1" class="lead-edge"/><path d="M1117.0 467.1 L1093.0 467.1 L912.3 467.1" class="lead"/><circle cx="912.3" cy="467.1" r="7" class="pin"/><text x="1121.0" y="476.1" class="lbl" text-anchor="start">Battery display</text><path d="M1117.0 551.7 L1093.0 551.7 L863.2 551.7" class="lead-edge"/><path d="M1117.0 551.7 L1093.0 551.7 L863.2 551.7" class="lead"/><circle cx="863.2" cy="551.7" r="7" class="pin"/><text x="1121.0" y="560.7" class="lbl" text-anchor="start">Power switch</text><path d="M1117.0 696.6 L1093.0 696.6 L936.0 696.6" class="lead-edge"/><path d="M1117.0 696.6 L1093.0 696.6 L936.0 696.6" class="lead"/><circle cx="936.0" cy="696.6" r="7" class="pin"/><text x="1121.0" y="705.6" class="lbl" text-anchor="start">Battery port</text></svg></div></figure>
+<h2 id="parts">Parts</h2>
+<ul><li>micro:bit slot</li><li>Motor port 1: left wheel</li><li>Motor port 2: right wheel</li><li>Motor ports 3 and 4: spare</li><li>Ball sensors 1 to 6</li><li>Power switch</li><li>Battery port</li><li>Battery display</li></ul>
+<h2 id="ball-sensors">Ball sensors</h2>
+<p>Each arrow shows which way a sensor looks.</p>
+<figure class="diagram"><svg viewBox="-70 -70 140 140" role="img" aria-label="The IR sensor from above, with the six ball sensors numbered and the way each one faces"><image href="img/sensors-top.png" x="-70" y="-70" width="140" height="140"/><defs><marker id="tip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="tip"/></marker></defs><text x="0" y="-64" class="front">Front</text><line x1="-38.91" y1="22.46" x2="-48.43" y2="27.96" class="ray-edge"/><line x1="-38.91" y1="22.46" x2="-48.43" y2="27.96" class="ray" marker-end="url(#tip)"/><circle cx="-31.11" cy="17.96" r="4.6" class="dot"/><text x="-31.11" y="19.66" class="num">1</text><line x1="0.00" y1="44.93" x2="0.00" y2="55.93" class="ray-edge"/><line x1="0.00" y1="44.93" x2="0.00" y2="55.93" class="ray" marker-end="url(#tip)"/><circle cx="-0.00" cy="35.93" r="4.6" class="dot"/><text x="-0.00" y="37.63" class="num">2</text><line x1="38.91" y1="22.46" x2="48.43" y2="27.96" class="ray-edge"/><line x1="38.91" y1="22.46" x2="48.43" y2="27.96" class="ray" marker-end="url(#tip)"/><circle cx="31.11" cy="17.96" r="4.6" class="dot"/><text x="31.11" y="19.66" class="num">3</text><line x1="38.91" y1="-22.46" x2="48.43" y2="-27.96" class="ray-edge"/><line x1="38.91" y1="-22.46" x2="48.43" y2="-27.96" class="ray" marker-end="url(#tip)"/><circle cx="31.11" cy="-17.96" r="4.6" class="dot"/><text x="31.11" y="-16.26" class="num">4</text><line x1="0.00" y1="-44.92" x2="0.00" y2="-55.92" class="ray-edge"/><line x1="0.00" y1="-44.92" x2="0.00" y2="-55.92" class="ray" marker-end="url(#tip)"/><circle cx="-0.00" cy="-35.92" r="4.6" class="dot"/><text x="-0.00" y="-34.22" class="num">5</text><line x1="-38.91" y1="-22.46" x2="-48.43" y2="-27.96" class="ray-edge"/><line x1="-38.91" y1="-22.46" x2="-48.43" y2="-27.96" class="ray" marker-end="url(#tip)"/><circle cx="-31.11" cy="-17.96" r="4.6" class="dot"/><text x="-31.11" y="-16.26" class="num">6</text></svg></figure>
+<nav class="pn" aria-label="Previous and next"><a class="prev" href="start.html"><span>Previous</span>Getting started</a><a class="next" href="setup.html"><span>Next</span>Setting up</a></nav>
+<p class="foot">Hardware files (KiCad, case, parts list) are <a href="https://github.com/talkingj/microbit-soccer">on GitHub</a>.</p>
+</main>
+<nav class="toc" aria-label="On this page"><p class="group">On this page</p><ul><li><a href="#ports">Ports</a></li><li><a href="#parts">Parts</a></li><li><a href="#ball-sensors">Ball sensors</a></li></ul></nav>
+</div>
+</body>
+</html>
