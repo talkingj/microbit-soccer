@@ -452,8 +452,8 @@ SEE_ALSO = {
     "setThreshold": ["ballSeen"], "setSensor": ["sensorReading"],
     "setTarget": ["error"], "error": ["setTarget", "correction"], "correction": ["error", "spin"],
 }
-EXTRA_LINKS = {"direction": ['<a href="your-robot.html#ball-sensors">ball sensor directions</a>'],
-               "sensorReading": ['<a href="your-robot.html#ball-sensors">ball sensor directions</a>']}
+EXTRA_LINKS = {"direction": ['<a href="the-board.html#ball-sensors">ball sensor directions</a>'],
+               "sensorReading": ['<a href="the-board.html#ball-sensors">ball sensor directions</a>']}
 NS_PAGE = {"tank": "blocks-motors.html", "irBall": "blocks-ir-ball.html", "heading": "blocks-compass.html"}
 
 

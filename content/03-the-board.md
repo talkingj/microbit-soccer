@@ -1,7 +1,7 @@
 ---
-title: Your robot
+title: The board
 group: Robot
-slug: your-robot
+slug: the-board
 ---
 {{ robot-3d }}
 
