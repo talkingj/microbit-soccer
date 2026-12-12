@@ -18,7 +18,96 @@
 <main>
 <h1>Chase the ball</h1>
 <div class="switch" role="group" aria-label="Show code as" hidden><button type="button" data-lang="blocks" aria-pressed="true">Blocks</button><button type="button" data-lang="js" aria-pressed="false">JavaScript</button><button type="button" data-lang="py" aria-pressed="false">Python</button></div>
-<div class="v v-blocks"><img class="blk" src="img/blocks/c86277f17ef5e73d.png" width="973" height="592" alt="Chase the ball"></div><div class="v v-js"><div class="code"><pre><code>heading.setTarget()
+<h2 id="1-set-the-heading-target">1. Set the heading target</h2>
+<p>Point the robot at the other team's goal when it starts.</p>
+<div class="v v-blocks"><img class="blk" src="img/blocks/66ee7e21f68aac71.png" width="406" height="128" alt="MakeCode blocks"></div><div class="v v-js"><div class="code"><pre><code>heading.setTarget()</code></pre></div></div><div class="v v-py"><div class="code"><pre><code>heading.set_target()</code></pre></div></div>
+<h2 id="2-add-a-forever-loop">2. Add a forever loop</h2>
+<p>Blocks inside forever run again and again.</p>
+<div class="v v-blocks"><img class="blk" src="img/blocks/c54b975e61998a57.png" width="406" height="277" alt="MakeCode blocks"></div><div class="v v-js"><div class="code"><pre><code>heading.setTarget()
+basic.forever(function () {
+
+})</code></pre></div></div><div class="v v-py"><div class="code"><pre><code>heading.set_target()
+
+def on_forever():
+    pass
+basic.forever(on_forever)</code></pre></div></div>
+<h2 id="3-can-it-see-the-ball">3. Can it see the ball?</h2>
+<p>Add an if with ball seen.</p>
+<div class="v v-blocks"><img class="blk" src="img/blocks/1d21a53693dcdb12.png" width="696" height="184" alt="MakeCode blocks"></div><div class="v v-js"><div class="code"><pre><code>heading.setTarget()
+basic.forever(function () {
+    if (irBall.ballSeen()) {
+
+    }
+})</code></pre></div></div><div class="v v-py"><div class="code"><pre><code>heading.set_target()
+
+def on_forever():
+    if irBall.ball_seen():
+        pass
+basic.forever(on_forever)</code></pre></div></div>
+<h2 id="4-no-ball-stop">4. No ball? Stop</h2>
+<p>Add else, then stop motors.</p>
+<div class="v v-blocks"><img class="blk" src="img/blocks/7b2907bd06a8e35f.png" width="696" height="280" alt="MakeCode blocks"></div><div class="v v-js"><div class="code"><pre><code>heading.setTarget()
+basic.forever(function () {
+    if (irBall.ballSeen()) {
+
+    } else {
+        tank.stop()
+    }
+})</code></pre></div></div><div class="v v-py"><div class="code"><pre><code>heading.set_target()
+
+def on_forever():
+    if irBall.ball_seen():
+        pass
+    else:
+        tank.stop()
+basic.forever(on_forever)</code></pre></div></div>
+<h2 id="5-ball-on-the-right-turn-right">5. Ball on the right? Turn right</h2>
+<p>Ball direction over 20 means the ball is to the right.</p>
+<div class="v v-blocks"><img class="blk" src="img/blocks/3f9a02cfafdd6e2d.png" width="897" height="392" alt="MakeCode blocks"></div><div class="v v-js"><div class="code"><pre><code>heading.setTarget()
+basic.forever(function () {
+    if (irBall.ballSeen()) {
+        if (irBall.direction() &gt; 20) {
+            tank.drive(300, 0)
+        }
+    } else {
+        tank.stop()
+    }
+})</code></pre></div></div><div class="v v-py"><div class="code"><pre><code>heading.set_target()
+
+def on_forever():
+    if irBall.ball_seen():
+        if irBall.direction() &gt; 20:
+            tank.drive(300, 0)
+    else:
+        tank.stop()
+basic.forever(on_forever)</code></pre></div></div>
+<h2 id="6-ball-on-the-left-turn-left">6. Ball on the left? Turn left</h2>
+<p>Under -20 means the ball is to the left.</p>
+<div class="v v-blocks"><img class="blk" src="img/blocks/2f39a5a6d2cb834c.png" width="973" height="496" alt="MakeCode blocks"></div><div class="v v-js"><div class="code"><pre><code>heading.setTarget()
+basic.forever(function () {
+    if (irBall.ballSeen()) {
+        if (irBall.direction() &gt; 20) {
+            tank.drive(300, 0)
+        } else if (irBall.direction() &lt; -20) {
+            tank.drive(0, 300)
+        }
+    } else {
+        tank.stop()
+    }
+})</code></pre></div></div><div class="v v-py"><div class="code"><pre><code>heading.set_target()
+
+def on_forever():
+    if irBall.ball_seen():
+        if irBall.direction() &gt; 20:
+            tank.drive(300, 0)
+        elif irBall.direction() &lt; -20:
+            tank.drive(0, 300)
+    else:
+        tank.stop()
+basic.forever(on_forever)</code></pre></div></div>
+<h2 id="7-otherwise-drive-forward">7. Otherwise, drive forward</h2>
+<p>The ball is ahead, so go for it.</p>
+<div class="v v-blocks"><img class="blk" src="img/blocks/d3185855ccd4bc94.png" width="973" height="592" alt="MakeCode blocks"></div><div class="v v-js"><div class="code"><pre><code>heading.setTarget()
 basic.forever(function () {
     if (irBall.ballSeen()) {
         if (irBall.direction() &gt; 20) {
@@ -44,12 +133,14 @@ def on_forever():
     else:
         tank.stop()
 basic.forever(on_forever)</code></pre></div></div>
-<h2 id="try">Try next</h2>
-<ul><li>Watch ball direction and ball strength in Show data Device as you move the ball.</li><li>Turn more smoothly: left 300 + direction × 4, right 300 - direction × 4.</li><li>Slow down when ball strength is high, so you don&#x27;t push the ball away.</li><li>Can&#x27;t see the ball? Use heading error to turn back to face the goal.</li></ul>
+<h2 id="8-try-it">8. Try it</h2>
+<p>Download to the micro:bit, switch the robot on and roll the ball past it.</p>
+<h2 id="try-next">Try next</h2>
+<ul><li>Watch ball direction and ball strength in Show data Device as you move the ball.</li><li>Turn more smoothly: left 300 + direction × 4, right 300 - direction × 4.</li><li>Slow down when ball strength is high, so you don't push the ball away.</li><li>Can't see the ball? Use heading error to turn back to face the goal.</li></ul>
 <nav class="pn" aria-label="Previous and next"><a class="prev" href="blocks-compass.html"><span>Previous</span>Compass</a></nav>
 <p class="foot">Hardware files (KiCad, case, parts list) are <a href="https://github.com/talkingj/microbit-soccer">on GitHub</a>.</p>
 </main>
-
+<nav class="toc" aria-label="On this page"><p class="group">On this page</p><ul><li><a href="#1-set-the-heading-target">1. Set the heading target</a></li><li><a href="#2-add-a-forever-loop">2. Add a forever loop</a></li><li><a href="#3-can-it-see-the-ball">3. Can it see the ball?</a></li><li><a href="#4-no-ball-stop">4. No ball? Stop</a></li><li><a href="#5-ball-on-the-right-turn-right">5. Ball on the right? Turn right</a></li><li><a href="#6-ball-on-the-left-turn-left">6. Ball on the left? Turn left</a></li><li><a href="#7-otherwise-drive-forward">7. Otherwise, drive forward</a></li><li><a href="#8-try-it">8. Try it</a></li><li><a href="#try-next">Try next</a></li></ul></nav>
 </div>
 </body>
 </html>

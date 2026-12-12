@@ -15,6 +15,7 @@ Docs and interactive board viewer: **https://talkingj.github.io/microbit-soccer/
 | `docs/` | Schematic PDF, BOM, JLCPCB BOM/CPL, renders |
 | `firmware/` | Early standalone MakeCode programs |
 | `shell/` | Case: Fusion 360 STL exports and an older OpenSCAD shell |
+| `content/` | Docs pages as Markdown (see `EDITING.md`) |
 | `site/` | The docs site (built, served by GitHub Pages) |
 | `scripts/` | Build scripts for the site, renders and JLCPCB exports |
 

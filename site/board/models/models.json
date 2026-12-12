@@ -35,12 +35,29 @@
      "explode": 1.2
     },
     {
-     "id": "top",
-     "node": "case-top",
-     "label": "Top frame",
+     "id": "frame",
+     "node": "case-frame",
+     "label": "Battery frame",
      "case": true,
-     "explode": 2,
+     "explode": -1.5,
      "visible": false
+    },
+    {
+     "id": "screws-board",
+     "node": "screws-board",
+     "group": "screws",
+     "explode": 0.5
+    },
+    {
+     "id": "screws-body",
+     "node": "screws-body",
+     "group": "screws",
+     "explode": 0
+    },
+    {
+     "id": "screws",
+     "node": "screws",
+     "label": "Screws"
     }
    ]
   }

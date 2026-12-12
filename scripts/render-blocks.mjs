@@ -13,7 +13,7 @@ import path from "node:path";
 import { spawn } from "node:child_process";
 
 const [, , listFile, outDir] = process.argv;
-const PKG = "rcja-soccer=github:talkingj/pxt-rcja-soccer";
+const PKG = process.env.RCJA_PKG || "rcja-soccer=github:talkingj/pxt-rcja-soccer";
 const RENDERER = "https://makecode.microbit.org/--docs?render=1&lang=en";
 const CHROME = process.env.CHROME || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 

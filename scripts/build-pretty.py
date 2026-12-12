@@ -6,8 +6,11 @@ blender -b --factory-startup -P scripts/build-pretty.py -- board.glb parts.obj p
   parts.obj   case, J2, micro:bit and extra parts in board-frame mm (o = object name, usemtl = material key)
   parts.json  {"objects": {name: {"group", "smooth"}}, "colors": {material key: [r, g, b] 0-255}}
 
-Output nodes (glTF root): board (KiCad parts + J2), microbit, case-body, case-lid, case-screws, case-other,
-case-top. Y-up metres like the KiCad export, Draco compressed.
+  parts.json "screws": [{x, y, z (head seat), size, length, group}] from build-3d.py's hole search
+
+Output nodes (glTF root): board (KiCad parts + J2), microbit, case-body, case-lid, case-other, case-frame,
+screws (screws-board, screws-body, ...: ISO 7380 button heads, one shared mesh per size/length).
+Y-up metres like the KiCad export, Draco compressed.
 """
 import json
 import math
@@ -34,7 +37,8 @@ def srgb(h):
 STYLE = {
     'case_body': {'color': '#1d1d1f', 'rough': 0.55, 'coat': 0.15, 'coat_rough': 0.35},
     'case_lid': {'color': '#1d1d1f', 'rough': 0.55, 'coat': 0.15, 'coat_rough': 0.35},
-    'case_top': {'color': '#2a2a2d', 'rough': 0.55},
+    'case_frame': {'color': '#2a2a2d', 'rough': 0.55},
+    'screw': {'color': '#c4c6ca', 'rough': 0.32, 'metal': 1},
     'metal': {'color': '#c9c9c9', 'rough': 0.3, 'metal': 1},
     'gold': {'color': '#d8b25c', 'rough': 0.28, 'metal': 1},
     'j2_housing': {'color': '#1a1a1a', 'rough': 0.5},
@@ -135,6 +139,8 @@ def main():
             b.inputs['Roughness'].default_value = LIGHT_LID['rough']
             b.inputs['Coat Weight'].default_value = LIGHT_LID['coat']
 
+    add_screws(man.get('screws', []), colors)
+
     bpy.ops.export_scene.gltf(
         filepath=OUT, export_format='GLB', export_yup=True, export_apply=False,
         export_texcoords=False, export_normals=True, export_tangents=False, export_vertex_color='NONE',
@@ -143,6 +149,71 @@ def main():
         export_draco_mesh_compression_enable=True, export_draco_mesh_compression_level=7,
         export_draco_position_quantization=14, export_draco_normal_quantization=10)
     print('  wrote %s (%.1f MB)' % (OUT, os.path.getsize(OUT) / 1e6))
+
+
+ISO7380 = {3.0: (5.7, 1.65, 2.0, 1.04), 2.5: (4.7, 1.5, 1.5, 0.9)}   # d -> dk, k, s (hex key), t (socket depth)
+SEG = 36                                                            # multiple of 6 so the hex corners land on a ring
+
+
+def screw_mesh(size, length):
+    """ISO 7380 button head screw, head seat at z=0, shaft down -Z, mm. Plain shaft (no thread), hex socket."""
+    dk, k, s, t = ISO7380[size]
+    r = size / 2
+    rh = dk / 2
+    hex_r = lambda a: (s / 2) / math.cos(((a % (math.pi / 3)) - math.pi / 6))   # hexagon, corners at 0, 60, ...
+    # Outer profile, top (just outside the socket) -> tip: (radius or 'hex', z)
+    prof = [('hex', k)]
+    for f in (0.0, 0.25, 0.5, 0.7, 0.85, 1.0):                      # dome: flat top blending into the rim
+        a = f * math.pi / 2
+        prof.append((s / 2 * 1.25 + (rh - s / 2 * 1.25) * math.sin(a), 0.25 + (k - 0.25) * math.cos(a)))
+    prof += [(rh, 0.0), (r, 0.0), (r, -length + 0.35), (r - 0.35, -length)]
+    socket = [('hex', k - t)]                                       # socket walls, then a cone bottom
+    bm = bmesh.new()
+    rings = []
+    for rad, z in prof[::-1] + socket:                              # tip -> rim -> top -> socket bottom
+        ring = []
+        for i in range(SEG):
+            a = 2 * math.pi * i / SEG
+            rr = hex_r(a) if rad == 'hex' else rad
+            ring.append(bm.verts.new((rr * math.cos(a) * 1e-3, rr * math.sin(a) * 1e-3, z * 1e-3)))
+        rings.append(ring)
+    for r0, r1 in zip(rings, rings[1:]):
+        for i in range(SEG):
+            j = (i + 1) % SEG
+            bm.faces.new((r0[i], r0[j], r1[j], r1[i]))
+    tip = bm.verts.new((0, 0, -length * 1e-3))
+    for i in range(SEG):
+        bm.faces.new((rings[0][(i + 1) % SEG], rings[0][i], tip))
+    cone = bm.verts.new((0, 0, (k - t - s * 0.29) * 1e-3))
+    for i in range(SEG):
+        bm.faces.new((rings[-1][i], rings[-1][(i + 1) % SEG], cone))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    me = bpy.data.meshes.new('screw-M%g-%d' % (size, length))
+    bm.to_mesh(me)
+    bm.free()
+    me.shade_smooth()
+    me.set_sharp_from_angle(angle=math.radians(35))
+    return me
+
+
+def add_screws(screws, colors):
+    if not screws:
+        return
+    mat = make_material('screw', colors)
+    meshes = {}
+    root = group('screws')
+    for i, sc in enumerate(screws):
+        key = (sc['size'], sc['length'])
+        if key not in meshes:                                       # linked duplicates -> one glTF mesh each
+            meshes[key] = screw_mesh(*key)
+            meshes[key].materials.append(mat)
+        o = bpy.data.objects.new('screw-%d' % (i + 1), meshes[key])
+        bpy.context.scene.collection.objects.link(o)
+        o.location = (sc['x'] * 1e-3, sc['y'] * 1e-3, sc['z'] * 1e-3)
+        g = group(sc['group'])
+        g.parent = root
+        o.parent = g
+    print('  screws: %d (%s)' % (len(screws), ', '.join('M%g x %d' % k for k in sorted(meshes))))
 
 
 def flat_faces(me, keys):

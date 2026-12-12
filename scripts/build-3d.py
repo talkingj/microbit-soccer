@@ -10,7 +10,7 @@ Sources:
   shell/fusion/*edge-connector*.step   micro:bit edge connector (J2), already in the board frame
   shell/STLs/microbit_v1.5_reference*.step   micro:bit, stood upright in J2's slot
   shell/fusion/*.stl, *.step       other Fusion parts; skipped when the assembly already has them,
-                                   otherwise added as "Top frame" (hidden by default). Files starting with _ are ignored.
+                                   otherwise added as "Battery frame" (hidden by default). Files starting with _ are ignored.
 
 Board frame: mm, origin = KiCad origin, X right, Y = -KiCad y, Z up, Z = 0 at the board bottom face.
 The assembly OBJ's frame is found by matching its board solid to the KiCad board outline; its units by
@@ -526,8 +526,9 @@ def add_assembly(w, path, board, manifest):
         manifest['objects']['case-' + c] = {'group': 'case-' + c, 'smooth': N is None or not len(N)}
     if lid_rgb:
         manifest['colors']['case_lid'] = lid_rgb
-    body = [g for g, c in zip(groups, cls) if c == 'body']
-    return (Vb[body[0]['F']] if body else None), info, cls
+    # Triangles of each kept part (board frame, mm), for matching separate exports and finding screw holes.
+    solids = {c: Vb[np.concatenate([g['F'] for g in gs])] for c, gs in out.items()}
+    return {'t': t, 'k': k, 'solids': solids}
 
 
 def step_parts(step, size_min=0.15, size_max=4.0):
@@ -616,31 +617,161 @@ def add_microbit(w, slot, manifest):
           % (len(parts), len(F), floor, ', '.join(used)))
 
 
-def add_extras(w, files, body_tris, info, cls, manifest):
-    """Separate Fusion parts (STL/STEP). Older exports use their own frame: match body.stl to the assembly body."""
-    legacy = np.zeros(3)
+def add_extras(w, files, asm, manifest):
+    """Separate Fusion parts (STL/STEP). They aren't all in one frame: try the frame of body.stl (matched to the
+    assembly body) and the assembly's own frame, keep whichever makes the part touch the assembly most.
+    Returns {name: triangles} of the parts added."""
+    from scipy.spatial import cKDTree
+    cands = []
+    solids = asm['solids'] if asm else {}
     body_stl = next((p for p in files if os.path.basename(p).lower() == 'body.stl'), None)
-    if body_stl is not None and body_tris is not None:
-        legacy, med = match_translation(read_stl(body_stl), body_tris)
-        print('  separate parts frame: body.stl -> assembly body translate (%.3f, %.3f, %.3f) mm, median gap %.2f mm'
+    if body_stl is not None and 'body' in solids:
+        legacy, med = match_translation(read_stl(body_stl), solids['body'])
+        print('  body.stl frame -> board frame: translate (%.3f, %.3f, %.3f) mm, median gap %.2f mm'
               % (legacy[0], legacy[1], legacy[2], med))
-    mech = [info[i] for i, c in enumerate(cls) if c != 'pcb']
+        cands.append(('body.stl frame', legacy))
+    if asm:
+        cands.append(('assembly frame', asm['t']))
+    if not cands:
+        cands.append(('file frame', np.zeros(3)))
+    rng = np.random.default_rng(2)
+    pts = [sample_surface(t, 100000, rng) for t in solids.values()]
+    tree = cKDTree(np.concatenate(pts)) if pts else None
+    boxes = [(t.reshape(-1, 3).min(0), t.reshape(-1, 3).max(0)) for t in solids.values()]
+    added = {}
     for p in files:
         base, ext = os.path.splitext(os.path.basename(p))
-        if ext.lower() == '.stl':
-            tris = read_stl(p)
-        else:
-            tris = np.concatenate([t for _, t in step_parts(p, 0.3, 6)])
-        tris = tris + legacy
-        lo, hi = tris.reshape(-1, 3).min(0), tris.reshape(-1, 3).max(0)
-        if any(max(np.abs(lo - a).max(), np.abs(hi - b).max()) < 2.5 for a, b in mech):
+        raw = read_stl(p) if ext.lower() == '.stl' else np.concatenate([t for _, t in step_parts(p, 0.3, 6)])
+        best = None
+        for label, off in cands:
+            tris = raw + off
+            lo, hi = tris.reshape(-1, 3).min(0), tris.reshape(-1, 3).max(0)
+            dup = any(max(np.abs(lo - a).max(), np.abs(hi - b).max()) < 2.5 for a, b in boxes)
+            touch = (tree.query(sample_surface(tris, 5000, rng))[0] < 0.3).mean() if tree is not None else 0
+            score = 2 if dup else touch
+            if best is None or score > best[0] + 0.005 or (score >= best[0] - 0.005 and label == 'assembly frame'):
+                best = (score, label, tris, dup, touch)
+        score, label, tris, dup, touch = best
+        if dup:
             print('  %s: already in the assembly, skipped' % os.path.basename(p))
             continue
-        name = 'top-' + re.sub(r'[^a-z0-9]+', '-', base.lower()).strip('-')
+        name = 'frame-' + re.sub(r'[^a-z0-9]+', '-', base.lower()).strip('-')
         P, F = index_tris(tris)
-        w.add(name, P, F, ['case_top'] * len(F))
-        manifest['objects'][name] = {'group': 'case-top', 'smooth': True}
-        print('  %s: added as %s (Top frame)' % (os.path.basename(p), name))
+        w.add(name, P, F, ['case_frame'] * len(F))
+        manifest['objects'][name] = {'group': 'case-frame', 'smooth': True}
+        added[name] = tris
+        pts.append(sample_surface(tris, 50000, rng))           # later parts may sit on this one
+        tree = cKDTree(np.concatenate(pts))
+        lo, hi = tris.reshape(-1, 3).min(0), tris.reshape(-1, 3).max(0)
+        print('  %s: added as %s, %s (%.0f%% of its surface touches the assembly), z %.1f..%.1f'
+              % (os.path.basename(p), name, label, 100 * touch, lo[2], hi[2]))
+    return added
+
+
+# ---------- screws ----------
+
+# ISO 7380 button head: d -> (head dia dk, head height k, hex key s, socket depth t)
+ISO7380 = {3.0: (5.7, 1.65, 2.0, 1.04), 2.5: (4.7, 1.5, 1.5, 0.9)}
+LENGTHS = [4, 5, 6, 8, 10, 12, 16, 20]
+
+
+def metric_size(d):
+    """Hole diameter (mm) -> (nominal screw size, note), or None if it isn't a screw hole."""
+    if 2.9 <= d <= 3.7:
+        return 3.0, 'M3 clearance'
+    if 2.4 <= d < 2.9:
+        return 3.0, 'M3 thread-forming into plastic'
+    if 2.0 <= d < 2.4:
+        return 2.5, 'M2.5'
+    return None
+
+
+def find_holes(tris):
+    """Vertical circular holes in a mesh: connected rings of vertical wall faces that fit a circle and whose
+    normals point at the axis. -> [(x, y, dia, z0, z1)]"""
+    import scipy.sparse as sp
+    from scipy.sparse.csgraph import connected_components
+    n = np.cross(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0])
+    n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
+    wall = np.abs(n[:, 2]) < 0.05
+    W, nw = tris[wall], n[wall]
+    if not len(W):
+        return []
+    key = np.unique(W.reshape(-1, 3).round(3), axis=0, return_inverse=True)[1].reshape(-1)
+    rows = np.repeat(np.arange(len(W)), 3)
+    M = sp.coo_matrix((np.ones(len(rows)), (rows, key)), shape=(len(W), key.max() + 1)).tocsr()
+    k, lab = connected_components(M @ M.T, directed=False)
+    out = []
+    for i in range(k):
+        m = lab == i
+        if m.sum() < 6:
+            continue
+        P = W[m].reshape(-1, 3)
+        A = np.c_[2 * P[:, :2], np.ones(len(P))]
+        c = np.linalg.lstsq(A, (P[:, :2] ** 2).sum(1), rcond=None)[0]
+        r = np.sqrt(c[2] + c[0] ** 2 + c[1] ** 2)
+        if not 0.8 < r < 6:
+            continue
+        res = np.abs(np.linalg.norm(P[:, :2] - c[:2], axis=1) - r)
+        ang = np.arctan2(P[:, 1] - c[1], P[:, 0] - c[0])
+        cover = len(np.unique(np.floor(ang / (2 * np.pi) * 8))) / 8
+        inward = (((c[:2] - W[m].mean(1)[:, :2]) * nw[m][:, :2]).sum(1) > 0).mean()
+        if res.max() < 0.08 and cover > 0.99 and inward > 0.5:
+            out.append((c[0], c[1], 2 * r, P[:, 2].min(), P[:, 2].max()))
+    return out
+
+
+def kicad_mounting_holes(board):
+    """MountingHole footprints in the board: [(x, y board frame, drill dia)]"""
+    src = open(PCB, encoding='utf-8').read()
+    out = []
+    for m in re.finditer(r'\(footprint "MountingHole:([^"]+)"\s*(?:\([^()]*\)\s*)*?\(at ([-\d.]+) ([-\d.]+)', src):
+        d = re.search(r'_(\d+(?:\.\d+)?)mm', m.group(1))
+        out.append((float(m.group(2)), -float(m.group(3)), float(d.group(1)) if d else 3.2))
+    return out
+
+
+def plan_screws(board, parts, explode_group):
+    """One screw per hole axis. parts: {name: triangles}. Screws go in from the top (+Z): the head sits on the
+    top of the topmost hole (a counterbore floor if there is one), the shaft reaches the bottom of the lowest
+    coaxial hole and is rounded to a standard length."""
+    holes, bores = [], []
+    for name, tris in parts.items():
+        for x, y, d, z0, z1 in find_holes(tris):
+            (holes if metric_size(d) else bores).append((x, y, d, z0, z1, name))
+    report = sorted(holes + bores, key=lambda h: (h[5], round(h[2], 1), round(h[3], 1)))
+    for x, y, d, z0, z1, name in report:
+        ms = metric_size(d)
+        print('    hole %-22s (%6.2f, %6.2f) dia %.2f  z %6.2f..%6.2f  %s'
+              % (name, x, y, d, z0, z1, ms[1] if ms else 'counterbore/recess'))
+    m = re.search(r'\(general\s*\(thickness ([\d.]+)\)', open(PCB, encoding='utf-8').read())
+    top = float(m.group(1)) if m else 1.6                  # board top incl. copper (the GLB's PCB solid is thinner)
+    for x, y, d in kicad_mounting_holes(board):
+        holes.append((x, y, d, 0.0, top, 'board'))
+        print('    hole %-22s (%6.2f, %6.2f) dia %.2f  KiCad MountingHole  %s'
+              % ('board', x, y, d, metric_size(d)[1]))
+    used, screws = set(), []
+    for i, h in enumerate(holes):
+        if i in used:
+            continue
+        axis = [j for j, g in enumerate(holes) if j not in used and np.hypot(g[0] - h[0], g[1] - h[1]) < 1.0]
+        used.update(axis)
+        grp = [holes[j] for j in axis]
+        top = max(grp, key=lambda g: g[4])
+        size = metric_size(min(g[2] for g in grp))[0]
+        dk, kh = ISO7380[size][:2]
+        seat = top[4]
+        bore = [b for b in bores if np.hypot(b[0] - top[0], b[1] - top[1]) < 1.0 and abs(b[3] - seat) < 0.1]
+        stack = seat - min(g[3] for g in grp)
+        length = next((L for L in LENGTHS if L >= stack - 0.5), LENGTHS[-1])
+        screws.append({'x': round(top[0], 3), 'y': round(top[1], 3), 'z': round(seat, 3), 'size': size,
+                       'length': length, 'group': 'screws-' + explode_group.get(top[5], 'body'),
+                       'fastens': sorted({g[5] for g in grp}), 'bore': round(bore[0][2], 2) if bore else None})
+    for s_ in screws:
+        print('    screw M%g x %d at (%.2f, %.2f), head on z=%.2f, through %s%s'
+              % (s_['size'], s_['length'], s_['x'], s_['y'], s_['z'], ' + '.join(s_['fastens']),
+                 ', head in a %.1f mm counterbore' % s_['bore'] if s_['bore'] else ''))
+    return screws
 
 
 def build_robot():
@@ -654,17 +785,23 @@ def build_robot():
     manifest = {'objects': {}, 'colors': {}}
     parts = os.path.join(CACHE, 'parts.obj')
     w = PartsWriter(parts)
-    body_tris, info, cls = None, [], []
+    asm = None
     if objs:
-        body_tris, info, cls = add_assembly(w, objs[-1], board, manifest)
+        asm = add_assembly(w, objs[-1], board, manifest)
     else:
         print('  no assembly OBJ in shell/fusion/, case from separate parts only')
     slot = (0.0, 7.0, board['top'] + 3.85)          # fallback: KiCad J2 footprint position
     if j2:
         slot = add_j2(w, j2, manifest)
     add_microbit(w, slot, manifest)
-    add_extras(w, extras, body_tris, info, cls, manifest)
+    frames = add_extras(w, extras, asm, manifest)
     w.close()
+    print('  screw holes')
+    hole_parts = {'case-' + c: t for c, t in (asm['solids'] if asm else {}).items()}
+    hole_parts.update(frames)
+    explode = {'board': 'board', 'case-body': 'body', 'case-lid': 'lid', 'case-other': 'body'}
+    explode.update({n: 'frame' for n in frames})
+    manifest['screws'] = plan_screws(board, hole_parts, explode)
     man = os.path.join(CACHE, 'parts.json')
     json.dump(manifest, open(man, 'w'), indent=1)
 
@@ -679,14 +816,18 @@ def build_robot():
 
 # ---------- models.json ----------
 
-GROUPS = [   # node in robot.glb -> viewer toggle
+GROUPS = [   # node in robot.glb -> viewer toggle. Entries with "group" follow that toggle and have no checkbox.
     {"id": "board", "node": "board", "label": "Board", "explode": 0.5},
     {"id": "microbit", "node": "microbit", "label": "micro:bit", "explode": 0.5},
     {"id": "body", "node": "case-body", "label": "Body", "case": True, "explode": 0},
     {"id": "lid", "node": "case-lid", "label": "Lid", "case": True, "explode": 1.2},
-    {"id": "screws", "node": "case-screws", "label": "Screws", "explode": 1.2},
     {"id": "other", "node": "case-other", "label": "Other", "case": True, "explode": 0},
-    {"id": "top", "node": "case-top", "label": "Top frame", "case": True, "explode": 2, "visible": False},
+    {"id": "frame", "node": "case-frame", "label": "Battery frame", "case": True, "explode": -1.5, "visible": False},
+    {"id": "screws-board", "node": "screws-board", "group": "screws", "explode": 0.5},
+    {"id": "screws-body", "node": "screws-body", "group": "screws", "explode": 0},
+    {"id": "screws-lid", "node": "screws-lid", "group": "screws", "explode": 1.2},
+    {"id": "screws-frame", "node": "screws-frame", "group": "screws", "explode": -1.5},
+    {"id": "screws", "node": "screws", "label": "Screws"},
 ]
 
 

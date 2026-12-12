@@ -19,14 +19,14 @@
 <h1>Your robot</h1>
 <iframe class="model" src="board/robot.html" title="3D model of the robot"></iframe>
 <h2 id="parts">Parts</h2>
-<ul><li><b>J2</b>: micro:bit slot</li><li><b>J3</b>: left wheel motor</li><li><b>J4</b>: right wheel motor</li><li><b>J5, J6</b>: spare motor plugs</li><li><b>U1 to U6</b>: IR ball sensors 1 to 6</li><li><b>SW1</b>: on/off switch</li><li><b>J1</b>: battery plug</li><li><b>LED1</b>: battery display</li></ul>
-<h2 id="sensors">IR sensor directions</h2>
-<p>Degrees clockwise from forward, seen from above.</p>
-<div class="tw"><table><thead><tr><th>Sensor</th><th>Faces</th></tr></thead><tbody><tr><td>5</td><td>0 (forward)</td></tr><tr><td>4</td><td>60</td></tr><tr><td>3</td><td>120</td></tr><tr><td>2</td><td>180 (back)</td></tr><tr><td>1</td><td>240</td></tr><tr><td>6</td><td>300</td></tr></tbody></table></div>
+<ul><li>micro:bit slot</li><li>Motor port 1: left wheel</li><li>Motor port 2: right wheel</li><li>Motor ports 3 and 4: spare</li><li>Ball sensors 1 to 6</li><li>Power switch</li><li>Battery port</li><li>Battery display</li></ul>
+<h2 id="ball-sensors">Ball sensors</h2>
+<p>Each arrow shows which way a sensor looks.</p>
+<figure class="diagram"><svg viewBox="-70 -70 140 140" role="img" aria-label="Robot from above with the six ball sensors numbered and the way each one faces"><image href="img/sensors-top.png" x="-70" y="-70" width="140" height="140"/><defs><marker id="tip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ink-fill"/></marker></defs><text x="0" y="-64" class="front">Front</text><line x1="-38.91" y1="22.46" x2="-48.43" y2="27.96" class="ray" marker-end="url(#tip)"/><circle cx="-31.11" cy="17.96" r="4.6" class="dot"/><text x="-31.11" y="19.66" class="num">1</text><line x1="0.00" y1="44.93" x2="0.00" y2="55.93" class="ray" marker-end="url(#tip)"/><circle cx="-0.00" cy="35.93" r="4.6" class="dot"/><text x="-0.00" y="37.63" class="num">2</text><line x1="38.91" y1="22.46" x2="48.43" y2="27.96" class="ray" marker-end="url(#tip)"/><circle cx="31.11" cy="17.96" r="4.6" class="dot"/><text x="31.11" y="19.66" class="num">3</text><line x1="38.91" y1="-22.46" x2="48.43" y2="-27.96" class="ray" marker-end="url(#tip)"/><circle cx="31.11" cy="-17.96" r="4.6" class="dot"/><text x="31.11" y="-16.26" class="num">4</text><line x1="0.00" y1="-44.92" x2="0.00" y2="-55.92" class="ray" marker-end="url(#tip)"/><circle cx="-0.00" cy="-35.92" r="4.6" class="dot"/><text x="-0.00" y="-34.22" class="num">5</text><line x1="-38.91" y1="-22.46" x2="-48.43" y2="-27.96" class="ray" marker-end="url(#tip)"/><circle cx="-31.11" cy="-17.96" r="4.6" class="dot"/><text x="-31.11" y="-16.26" class="num">6</text></svg></figure>
 <nav class="pn" aria-label="Previous and next"><a class="prev" href="start.html"><span>Previous</span>Getting started</a><a class="next" href="setup.html"><span>Next</span>Setting up a robot</a></nav>
 <p class="foot">Hardware files (KiCad, case, parts list) are <a href="https://github.com/talkingj/microbit-soccer">on GitHub</a>.</p>
 </main>
-<nav class="toc" aria-label="On this page"><p class="group">On this page</p><ul><li><a href="#parts">Parts</a></li><li><a href="#sensors">IR sensor directions</a></li></ul></nav>
+<nav class="toc" aria-label="On this page"><p class="group">On this page</p><ul><li><a href="#parts">Parts</a></li><li><a href="#ball-sensors">Ball sensors</a></li></ul></nav>
 </div>
 </body>
 </html>

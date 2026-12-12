@@ -8,6 +8,7 @@
   --rule: #d0d7de;
   --code-bg: #f6f8fa;
   --focus: #0969da;
+  --accent: #d1242f;
   --side: 248px;
   --measure: 740px;
   --toc: 208px;
@@ -39,7 +40,7 @@ main { min-width: 0; padding: 24px 0 48px; }
 h1 { font-size: 2em; line-height: 1.2; margin: 8px 0 24px; overflow-wrap: break-word; }
 h2 { font-size: 1.375em; line-height: 1.3; margin: 40px 0 12px; }
 h2 code { font-size: 0.9em; background: none; padding: 0; }
-h2.group-head { padding-top: 24px; border-top: 1px solid var(--rule); }
+h2#more-blocks { padding-top: 24px; border-top: 1px solid var(--rule); }
 p, ul, ol, dl { margin: 0 0 16px; }
 li { margin: 4px 0; }
 img { max-width: 100%; height: auto; }
@@ -63,7 +64,7 @@ dl.man > dd { margin: 0; min-width: 0; }
 dl.man .code { margin: 0; }
 dl.params { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 2px 12px; margin: 0; }
 dl.params dd { margin: 0; }
-img.blk { display: block; max-width: none; }
+img.blk { display: block; max-width: 100%; height: auto; }
 .v-blocks { overflow-x: auto; }
 
 /* language switch: blocks by default, JS swaps */
@@ -94,4 +95,15 @@ img.blk { display: block; max-width: none; }
   .js.nav-open .side { display: block; }
   dl.man { grid-template-columns: minmax(0, 1fr); gap: 2px; }
   dl.man > dd { margin-bottom: 8px; }
+  img.blk { max-width: none; }
 }
+
+/* sensor diagram */
+.label { color: var(--muted); font-size: 0.875em; }
+figure.diagram { margin: 0 0 16px; max-width: 560px; }
+figure.diagram svg { display: block; width: 100%; height: auto; }
+figure.diagram .ray { stroke: var(--accent); stroke-width: 0.8; }
+figure.diagram .ink-fill { fill: var(--accent); }
+figure.diagram .dot { fill: var(--paper); stroke: var(--accent); stroke-width: 0.6; }
+figure.diagram .num { font: 600 5px var(--font); fill: var(--ink); text-anchor: middle; }
+figure.diagram .front { font: 600 5px var(--font); fill: var(--ink); text-anchor: middle; }

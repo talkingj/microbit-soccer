@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Build the docs site in site/ (one HTML file per entry in PAGES) for teachers and students.
+"""Build the docs site in site/ from the Markdown pages in content/, for teachers and students.
 
 Python stdlib only, plus node + Chrome for scripts/render-blocks.mjs (block images,
 cached in site/img/blocks/). Block facts come from the rcja-soccer MakeCode extension
-($RCJA_PXT_DIR, ../pxt-rcja-soccer, or GitHub).
+($RCJA_PXT_DIR, or a git clone of it in build/).
 
     python3 scripts/build-docs.py
 
@@ -21,7 +21,6 @@ import sys
 import tempfile
 import xml.etree.ElementTree as ET
 from urllib.parse import quote
-from urllib.request import urlopen
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = os.path.join(ROOT, "site")
@@ -261,26 +260,37 @@ def natkey(s):
 # ---------------------------------------------------------------- MakeCode extension sources
 
 EXT_REPO = "https://github.com/talkingj/pxt-rcja-soccer"
-EXT_RAW = "https://raw.githubusercontent.com/talkingj/pxt-rcja-soccer/main/"
+EXT_GIT = "https://github.com/talkingj/pxt-rcja-soccer.git"
 EXT_FILES = ("tank.ts", "irball.ts", "heading.ts", "pxt.json")
 
 
 MAKECODE = "https://makecode.microbit.org/"
 EXT_PACKAGE = "rcja-soccer=github:talkingj/pxt-rcja-soccer"
+EXT_VERSION = ""  # from the extension's pxt.json; pins block renders to tag v<version>
+
+
+def ext_package():
+    return EXT_PACKAGE + ("#v" + EXT_VERSION if EXT_VERSION else "")
 
 def load_ext():
-    """Extension sources: $RCJA_PXT_DIR, ../pxt-rcja-soccer, else fetched from GitHub."""
-    dirs = [os.environ.get("RCJA_PXT_DIR", ""), os.path.join(os.path.dirname(ROOT), "pxt-rcja-soccer")]
-    for dname in dirs:
-        if dname and all(os.path.exists(os.path.join(dname, f)) for f in EXT_FILES):
-            print("extension sources from " + dname)
-            return {f: open(os.path.join(dname, f), encoding="utf-8").read() for f in EXT_FILES}
-    try:
-        src = {f: urlopen(EXT_RAW + f, timeout=15).read().decode("utf-8") for f in EXT_FILES}
-        print("extension sources from " + EXT_RAW)
-        return src
-    except Exception as ex:
-        sys.exit("cannot read the MakeCode extension sources (%s); set RCJA_PXT_DIR" % ex)
+    """Extension sources: $RCJA_PXT_DIR, else a fresh git clone of main in build/pxt-rcja-soccer."""
+    dname = os.environ.get("RCJA_PXT_DIR", "")
+    if not dname:
+        dname = os.path.join(ROOT, "build", "pxt-rcja-soccer")
+        if os.path.isdir(os.path.join(dname, ".git")):
+            r = run(["git", "-C", dname, "pull", "-q", "--ff-only"])
+        else:
+            os.makedirs(os.path.dirname(dname), exist_ok=True)
+            r = run(["git", "clone", "-q", "--depth", "1", EXT_GIT, dname])
+        if r.returncode != 0:
+            sys.stderr.write("git: " + r.stderr)
+    if not all(os.path.exists(os.path.join(dname, f)) for f in EXT_FILES):
+        sys.exit("cannot read the MakeCode extension sources from %s; set RCJA_PXT_DIR" % dname)
+    print("extension sources from " + dname)
+    src = {f: open(os.path.join(dname, f), encoding="utf-8").read() for f in EXT_FILES}
+    global EXT_VERSION
+    EXT_VERSION = json.loads(src["pxt.json"]).get("version", "")
+    return src
 
 
 def snake(name):
@@ -330,44 +340,8 @@ def motor_ports(tank_src):
 
 # ---------------------------------------------------------------- MakeCode block dictionary
 
-# Example program(s) shown after the block dictionary. Add or swap entries here.
-EXAMPLES = [
-    {
-        "title": "Chase the ball",
-        "js": """heading.setTarget()
-basic.forever(function () {
-    if (irBall.ballSeen()) {
-        if (irBall.direction() > 20) {
-            tank.drive(300, 0)
-        } else if (irBall.direction() < -20) {
-            tank.drive(0, 300)
-        } else {
-            tank.drive(400, 400)
-        }
-    } else {
-        tank.stop()
-    }
-})
-""",
-        "py": """heading.set_target()
-
-def on_forever():
-    if irBall.ball_seen():
-        if irBall.direction() > 20:
-            tank.drive(300, 0)
-        elif irBall.direction() < -20:
-            tank.drive(0, 300)
-        else:
-            tank.drive(400, 400)
-    else:
-        tank.stop()
-basic.forever(on_forever)
-""",
-    },
-]
-
 # Sample argument per parameter type, for rendering one block on its own.
-ENUM_SAMPLE = {"MotorPort": "MotorPort.J3", "IrSensor": "IrSensor.S1", "DigitalPin": "DigitalPin.P6"}
+ENUM_SAMPLE = {"MotorPort": "MotorPort.Port1", "IrSensor": "IrSensor.S1", "DigitalPin": "DigitalPin.P6"}
 
 
 def dictionary(src):
@@ -392,7 +366,7 @@ def dictionary(src):
             else:
                 v = ENUM_SAMPLE.get(typ, typ)
                 if typ == "MotorPort" and name == "right":
-                    v = "MotorPort.J4"
+                    v = "MotorPort.Port2"
                 args_js.append(v); args_py.append(v)
         call_js = "%s.%s(%s)" % (ns, fn, ", ".join(args_js))
         call_py = "%s.%s(%s)" % (ns, snake(fn), ", ".join(args_py))
@@ -420,22 +394,37 @@ def dictionary(src):
     return cat, out
 
 
-def render_blocks(codes, whole=()):
+def render_blocks(codes, whole=(), prune=True):
     """PNG per code string via scripts/render-blocks.mjs, cached by sha1 in site/img/blocks/.
     Returns {code: (file, width, height)} for those rendered."""
     import hashlib
     outdir = os.path.join(SITE, "img", "blocks")
     os.makedirs(outdir, exist_ok=True)
-    keys = {c: hashlib.sha1(c.encode()).hexdigest()[:16] for c in codes}
+    keys = {c: block_key(c) for c in codes}
     with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
         # snippetMode drops the "on start" wrapper around a single block, where the renderer supports it
         json.dump([{"key": k, "code": c, "snippetMode": c not in whole} for c, k in keys.items()], f)
-    r = run(["node", os.path.join(ROOT, "scripts", "render-blocks.mjs"), f.name, outdir])
+    r = subprocess.run(["node", os.path.join(ROOT, "scripts", "render-blocks.mjs"), f.name, outdir],
+                       cwd=ROOT, capture_output=True, text=True, env=dict(os.environ, RCJA_PKG=ext_package()))
     os.unlink(f.name)
     sys.stderr.write(r.stdout + r.stderr)
-    for name in os.listdir(outdir):
-        if name.endswith(".png") and name[:-4] not in keys.values():
-            os.remove(os.path.join(outdir, name))
+    if prune:
+        for name in os.listdir(outdir):
+            if name.endswith(".png") and name[:-4] not in keys.values():
+                os.remove(os.path.join(outdir, name))
+    return block_lookup(codes)
+
+
+def block_key(c):
+    """Cache key: the code plus the extension version, so a new version re-renders."""
+    import hashlib
+    return hashlib.sha1((EXT_VERSION + "\n" + c).encode()).hexdigest()[:16]
+
+
+def block_lookup(codes):
+    """{code: (file, width, height)} for block images already rendered."""
+    outdir = os.path.join(SITE, "img", "blocks")
+    keys = {c: block_key(c) for c in codes}
     out = {}
     for c, k in keys.items():
         p = os.path.join(outdir, k + ".png")
@@ -444,28 +433,6 @@ def render_blocks(codes, whole=()):
                 w, h = struct.unpack(">II", fh.read(24)[16:24])
             out[c] = ("img/blocks/%s.png" % k, w // 4, h // 4)   # renderer output is 4x
     return out
-
-
-def block_img(r, alt):
-    if not r:
-        return "<p><code>%s</code></p>" % e(alt)
-    return '<img class="blk" src="%s" width="%d" height="%d" alt="%s">' % (r[0], r[1], r[2], e(alt))
-
-
-def code(text):
-    return '<div class="code"><pre><code>%s</code></pre></div>' % e(text.rstrip("\n"))
-
-
-def langs(blocks_html, js, py):
-    """One entry in all three languages; the switch shows one at a time."""
-    return ('<div class="v v-blocks">%s</div><div class="v v-js">%s</div><div class="v v-py">%s</div>'
-            % (blocks_html, code(js), code(py)))
-
-
-SWITCH = ('<div class="switch" role="group" aria-label="Code language" hidden>'
-          '<button type="button" data-lang="blocks" aria-pressed="true">Blocks</button>'
-          '<button type="button" data-lang="js" aria-pressed="false">JavaScript</button>'
-          '<button type="button" data-lang="py" aria-pressed="false">Python</button></div>')
 
 
 # ---------------------------------------------------------------- man-page dictionary
@@ -485,6 +452,8 @@ SEE_ALSO = {
     "setThreshold": ["ballSeen"], "setSensor": ["sensorReading"],
     "setTarget": ["error"], "error": ["setTarget", "correction"], "correction": ["error", "spin"],
 }
+EXTRA_LINKS = {"direction": ['<a href="your-robot.html#ball-sensors">ball sensor directions</a>'],
+               "sensorReading": ['<a href="your-robot.html#ball-sensors">ball sensor directions</a>']}
 NS_PAGE = {"tank": "blocks-motors.html", "irBall": "blocks-ir-ball.html", "heading": "blocks-compass.html"}
 
 
@@ -517,7 +486,8 @@ def entry_id(x):
 def param_text(pm, ctx):
     t = pm["type"]
     if t == "MotorPort":
-        rng = ", ".join(lbl.split(" ")[0] for _, (_, lbl) in sorted(ctx["ports"].items()))
+        rng = {"left": "motor port 1 to 4 for the left wheel", "right": "motor port 1 to 4 for the right wheel"}.get(
+            pm["name"], "motor port 1 to 4")
     elif t == "IrSensor":
         rng = "sensor 1 to 6"
     elif t == "DigitalPin":
@@ -548,6 +518,7 @@ def man_entry(x, ctx, by_fn):
             here = NS_PAGE[y["ns"]] == NS_PAGE[x["ns"]]
             links.append('<a href="%s#%s"><code>%s.%s</code></a>'
                          % ("" if here else NS_PAGE[y["ns"]], entry_id(y), y["ns"], y["fn"]))
+    links += EXTRA_LINKS.get(x["fn"], [])
     if links:
         rows.append(("See also", ", ".join(links)))
     return ('<h2 id="%s"><code>%s.%s</code></h2>\n<dl class="man">%s</dl>'
@@ -555,149 +526,308 @@ def man_entry(x, ctx, by_fn):
                "".join("<dt>%s</dt><dd>%s</dd>" % (k, v) for k, v in rows)))
 
 
-def dict_body(cat_file):
-    def body(ctx):
-        _, entries = ctx["dict"][cat_file]
-        out = [SWITCH]
-        main = [x for x in entries if not x["advanced"]]
-        more = [x for x in entries if x["advanced"]]
-        out += [man_entry(x, ctx, ctx["by_fn"]) for x in main]
-        if more:
-            out.append('<h2 id="more" class="group-head">More blocks</h2>')
-            out += [man_entry(x, ctx, ctx["by_fn"]) for x in more]
-        return out
-    return body
+# ---------------------------------------------------------------- sensor diagram
+
+SENSORS_PNG = os.path.join(SITE, "img", "sensors-top.png")
+SENSORS_GLB = os.path.join(SITE, "board", "models", "robot.glb")
+SENSORS_MM = 140          # the render covers SENSORS_MM x SENSORS_MM, centred on the board origin
+BLENDER = os.environ.get("BLENDER", "/Applications/Blender.app/Contents/MacOS/Blender")
 
 
-# ---------------------------------------------------------------- pages
-
-def body_overview(ctx):
-    return ['<p><img class="photo" src="%s" width="1600" height="1200" alt="The robot board"></p>' % board_image(),
-            "<p>A BBC micro:bit soccer robot for RoboCup Junior.</p>",
-            '<p><a href="start.html">Getting started</a></p>']
-
-
-def body_start(ctx):
-    meta = json.loads(ctx["ext"]["pxt.json"])
-    return ['<h2 id="add">Add the blocks</h2>',
-            "<ol><li>Open <a href=\"%s\">makecode.microbit.org</a> and start a project.</li>"
-            "<li>Click Extensions. Paste <code>%s</code> and press Enter.</li>"
-            "<li>Click <b>%s</b>.</li></ol>"
-            "<p>Motors, IR Ball and Compass appear in the block list.</p>"
-            % (MAKECODE, e(EXT_REPO), e(meta.get("name", "rcja-soccer"))),
-            '<h2 id="tips">Two things to know</h2>',
-            "<ul><li>The LED screen turns off when you use an IR Ball block. The IR sensors use the same pins.</li>"
-            "<li>Use <b>set heading target</b> before any IR Ball block. The compass needs the screen to set itself up.</li></ul>"]
+def render_sensors():
+    """Top-down robot render for the sensor diagram (scripts/render-sensors.py), only when stale."""
+    if not os.path.exists(SENSORS_GLB):
+        return
+    if os.path.exists(SENSORS_PNG) and os.path.getmtime(SENSORS_PNG) >= os.path.getmtime(SENSORS_GLB):
+        return
+    r = run([BLENDER, "-b", "-P", os.path.join(ROOT, "scripts", "render-sensors.py"), "--",
+             SENSORS_GLB, SENSORS_PNG, str(SENSORS_MM), "1000"])
+    if not os.path.exists(SENSORS_PNG):
+        sys.stderr.write("render-sensors failed:\n" + r.stdout[-2000:] + r.stderr[-2000:])
 
 
-def body_robot(ctx):
-    irb = ctx["ext"]["irball.ts"]
-    angles = ext_arr(irb, "sensorAngles") or []
-    order = sorted(range(len(angles)), key=lambda i: angles[i])
-    def faces(a):
-        return {0: "0 (forward)", 180: "180 (back)"}.get(a, str(a))
-    rows = [[str(i + 1), faces(angles[i])] for i in order]
-    ports = ctx["ports"]
-    left = right = None
-    m = re.search(r"leftPort = MotorPort\.(\w+)", ctx["ext"]["tank.ts"])
-    left = m.group(1) if m else None
-    m = re.search(r"rightPort = MotorPort\.(\w+)", ctx["ext"]["tank.ts"])
-    right = m.group(1) if m else None
-    return ['<iframe class="model" src="board/robot.html" title="3D model of the robot"></iframe>',
-            '<h2 id="parts">Parts</h2>',
-            "<ul>"
-            "<li><b>J2</b>: micro:bit slot</li>"
-            "<li><b>%s</b>: left wheel motor</li>"
-            "<li><b>%s</b>: right wheel motor</li>"
-            "<li><b>%s</b>: spare motor plugs</li>"
-            "<li><b>U1 to U6</b>: IR ball sensors 1 to 6</li>"
-            "<li><b>SW1</b>: on/off switch</li>"
-            "<li><b>J1</b>: battery plug</li>"
-            "<li><b>LED1</b>: battery display</li>"
-            "</ul>" % (left, right, ", ".join(p for _, (p, _) in sorted(ports.items()) if p not in (left, right))),
-            '<h2 id="sensors">IR sensor directions</h2>',
-            "<p>Degrees clockwise from forward, seen from above.</p>",
-            table(["Sensor", "Faces"], rows)]
-
-
-def body_setup(ctx):
-    return ["<ol>"
-            "<li>Run <b>motor J3 speed 300</b> on its own. The left wheel should go forward. Do the same for J4.</li>"
-            "<li>Wheel goes backwards? Add <b>reverse motor</b>, set to on.</li>"
-            "<li>Wheels on other plugs? Use <b>left wheel on ... right wheel on</b>.</li>"
-            "<li>Show <b>ball direction</b> with Show data Device. Walk the ball around the robot: about 0 in front, 90 on the right, -90 on the left.</li>"
-            "</ol>",
-            '<p>Blocks: <a href="blocks-motors.html#tank-setMotor"><code>tank.setMotor</code></a>, '
-            '<a href="blocks-motors.html#tank-reverse"><code>tank.reverse</code></a>, '
-            '<a href="blocks-motors.html#tank-setMotors"><code>tank.setMotors</code></a>, '
-            '<a href="blocks-ir-ball.html#irBall-direction"><code>irBall.direction</code></a>.</p>']
-
-
-TRY_NEXT = [
-    "Watch ball direction and ball strength in Show data Device as you move the ball.",
-    "Turn more smoothly: left 300 + direction × 4, right 300 - direction × 4.",
-    "Slow down when ball strength is high, so you don't push the ball away.",
-    "Can't see the ball? Use heading error to turn back to face the goal.",
-]
-
-
-def body_example(ctx):
-    out = [SWITCH]
-    for ex in EXAMPLES:
-        out.append(langs(block_img(ctx["imgs"].get(ex["js"]), ex["title"]), ex["js"], ex["py"]))
-    out.append('<h2 id="try">Try next</h2>')
-    out.append("<ul>%s</ul>" % "".join("<li>%s</li>" % e(t) for t in TRY_NEXT))
+def sensor_layout(ext):
+    """[(sensor n, ref, u, v, angle)] in diagram mm: u right, v down, front up.
+    Positions from the viewer's data.json (KiCad coords), angles from the extension."""
+    data = json.load(open(os.path.join(SITE, "board", "data.json"), encoding="utf-8"))
+    angles = ext_arr(ext["irball.ts"], "sensorAngles") or []
+    out = []
+    for i, a in enumerate(angles):
+        r = "U%d" % (i + 1)
+        pcb = data["parts"][r]["pcb"]
+        x, y = pcb["x"] + pcb["w"] / 2, pcb["y"] + pcb["h"] / 2
+        out.append((i + 1, r, -x, -y, a))      # image is turned 180 degrees so the front is at the top
     return out
 
 
-def board_image():
-    """site/img/board.jpg (a real photo) wins; otherwise the KiCad top render."""
-    if os.path.exists(os.path.join(SITE, "img", "board.jpg")):
-        return "img/board.jpg"
-    copy("docs/render-top.png", "img/board.png")
-    return "img/board.png"
+def sensor_check(layout):
+    """Angle between each sensor's facing and its outward direction from the board centre."""
+    import math
+    bad = []
+    for n, r, u, v, a in layout:
+        radial = math.degrees(math.atan2(u, -v)) % 360       # clockwise from up
+        diff = abs((radial - a + 180) % 360 - 180)
+        if diff > 10:
+            bad.append("sensor %d (%s): faces %d, sits at %d" % (n, r, a, round(radial)))
+    return bad
+
+
+def sensor_svg(ext):
+    import math
+    layout = sensor_layout(ext)
+    bad = sensor_check(layout)
+    if bad:
+        sys.stderr.write("WARNING sensor angles disagree with positions: %s\n" % "; ".join(bad))
+    h = SENSORS_MM / 2
+    out = ['<figure class="diagram"><svg viewBox="%g %g %g %g" role="img" '
+           'aria-label="Robot from above with the six ball sensors numbered and the way each one faces">'
+           % (-h, -h, SENSORS_MM, SENSORS_MM)]
+    if os.path.exists(SENSORS_PNG):
+        out.append('<image href="img/sensors-top.png" x="%g" y="%g" width="%g" height="%g"/>' % (-h, -h, SENSORS_MM, SENSORS_MM))
+    out.append('<defs><marker id="tip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" '
+               'orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ink-fill"/></marker></defs>')
+    out.append('<text x="0" y="%g" class="front">Front</text>' % (-h + 6))
+    for n, r, u, v, a in layout:
+        dx, dy = math.sin(math.radians(a)), -math.cos(math.radians(a))
+        x1, y1 = u + dx * 2, v + dy * 2
+        x2, y2 = u + dx * 13, v + dy * 13
+        cx, cy = u - dx * 7, v - dy * 7
+        out.append('<line x1="%.2f" y1="%.2f" x2="%.2f" y2="%.2f" class="ray" marker-end="url(#tip)"/>' % (x1, y1, x2, y2))
+        out.append('<circle cx="%.2f" cy="%.2f" r="4.6" class="dot"/><text x="%.2f" y="%.2f" class="num">%d</text>'
+                   % (cx, cy, cx, cy + 1.7, n))
+    out.append("</svg></figure>")
+    return "".join(out)
+
+
+# ---------------------------------------------------------------- Markdown content
+#
+# One file per page in content/: NN-name.md, ordered by NN. Front matter between --- lines:
+#   title, group (sidebar heading; blank = top), slug (output file name), lang_switch (true/false).
+# content/_site.md holds the site name, the description and (as its body) the footer.
+# Markdown is a small subset: ## and ### headings, paragraphs, - and 1. lists, **bold**,
+# *italic*, `code`, [links](url), ![images](img/x.png), fenced code, and {{ markers }}.
+# A ```js fence followed by a ```python fence is a program: blocks image + JavaScript + Python.
+
+CONTENT = os.path.join(ROOT, "content")
+
+# Marker -> what it inserts (also listed in the editor's Insert menu).
+MARKERS = {
+    "{{ robot-3d }}": "3D model of the robot",
+    "{{ sensor-diagram }}": "Ball sensor diagram (top view)",
+    "{{ blocks motors }}": "Motors blocks",
+    "{{ blocks motors more }}": "Motors blocks, more",
+    "{{ blocks ir-ball }}": "IR Ball blocks",
+    "{{ blocks ir-ball more }}": "IR Ball blocks, more",
+    "{{ blocks compass }}": "Compass blocks",
+    "{{ blocks compass more }}": "Compass blocks, more",
+}
+BLOCK_FILES = {"motors": "tank.ts", "ir-ball": "irball.ts", "compass": "heading.ts"}
+
+
+def read_front(text):
+    meta, body = {}, text
+    if text.startswith("---"):
+        end = text.find("\n---", 3)
+        if end > 0:
+            for line in text[3:end].strip().splitlines():
+                if ":" in line:
+                    k, v = line.split(":", 1)
+                    v = v.strip().strip('"').strip("'")
+                    meta[k.strip()] = {"true": True, "false": False}.get(v.lower(), v)
+            body = text[end + 4:].lstrip("\n")
+    return meta, body
+
+
+def load_site():
+    path = os.path.join(CONTENT, "_site.md")
+    meta, body = read_front(open(path, encoding="utf-8").read()) if os.path.exists(path) else ({}, "")
+    return {"project": meta.get("project", PROJECT), "description": meta.get("description", ""), "footer": body}
+
+
+def page_from(name, text):
+    meta, body = read_front(text)
+    slug = meta.get("slug") or re.sub(r"^\d+-", "", name[:-3])
+    return {"src": name, "file": slug + ".html", "title": meta.get("title", slug), "group": meta.get("group", ""),
+            "lang_switch": bool(meta.get("lang_switch")), "md": body}
+
+
+def load_pages():
+    names = sorted(f for f in os.listdir(CONTENT) if re.match(r"\d+.*\.md$", f))
+    return [page_from(n, open(os.path.join(CONTENT, n), encoding="utf-8").read()) for n in names]
+
+
+FENCE = re.compile(r"^```(\w*)\s*$")
+
+
+def programs_in(md):
+    """JavaScript of every program (```js fence followed by ```python fence) in a page."""
+    out, blocks = [], fences(md)
+    for (l1, c1), (l2, _) in zip(blocks, blocks[1:]):
+        if l1 in ("js", "javascript") and l2 in ("python", "py"):
+            out.append(c1)
+    return out
+
+
+def fences(md):
+    out, lang, buf = [], None, []
+    for line in md.split("\n"):
+        m = FENCE.match(line)
+        if lang is None and m:
+            lang, buf = m.group(1).lower(), []
+        elif lang is not None and line.strip() == "```":
+            out.append((lang, "\n".join(buf) + "\n"))
+            lang = None
+        elif lang is not None:
+            buf.append(line)
+    return out
+
+
+def image_size(path):
+    try:
+        with open(path, "rb") as f:
+            head = f.read(26)
+            if head[:8] == b"\x89PNG\r\n\x1a\n":
+                return struct.unpack(">II", head[16:24])
+            if head[:2] == b"\xff\xd8":
+                f.seek(2)
+                while True:
+                    marker, ln = struct.unpack(">2sH", f.read(4))
+                    if marker[1] in (0xC0, 0xC1, 0xC2):
+                        hgt, wid = struct.unpack(">xHH", f.read(5))
+                        return wid, hgt
+                    f.seek(ln - 2, 1)
+    except Exception:
+        pass
+    return None
+
+
+def md_inline(t):
+    parts = re.split(r"(`[^`]+`)", t)
+    out = []
+    for p in parts:
+        if p.startswith("`") and p.endswith("`") and len(p) > 1:
+            out.append("<code>%s</code>" % e(p[1:-1]))
+            continue
+        s = e(p, quote=False)
+
+        def img(m):
+            alt, src = m.group(1), m.group(2)
+            size = image_size(os.path.join(SITE, src))
+            wh = ' width="%d" height="%d"' % size if size else ""
+            return '<img src="%s"%s alt="%s">' % (src, wh, alt)
+        s = re.sub(r"!\[([^\]]*)\]\(([^)\s]+)\)", img, s)
+        s = re.sub(r"\[([^\]]+)\]\(([^)\s]+)\)", r'<a href="\2">\1</a>', s)
+        s = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", s)
+        s = re.sub(r"(?<![\w*])\*(?!\s)(.+?)(?<!\s)\*(?![\w*])", r"<em>\1</em>", s)
+        out.append(s)
+    return "".join(out)
+
+
+def slugify(text, used):
+    s = re.sub(r"[^a-z0-9]+", "-", re.sub(r"<[^>]+>", "", text).lower()).strip("-") or "section"
+    base, n = s, 2
+    while s in used:
+        s, n = "%s-%d" % (base, n), n + 1
+    used.add(s)
+    return s
+
+
+def expand_marker(name, ctx):
+    words = name.split()
+    if words == ["robot-3d"]:
+        return '<iframe class="model" src="board/robot.html" title="3D model of the robot"></iframe>'
+    if words == ["sensor-diagram"]:
+        return sensor_svg(ctx["ext"])
+    if words and words[0] == "blocks" and len(words) in (2, 3) and words[1] in BLOCK_FILES:
+        _, entries = ctx["dict"][BLOCK_FILES[words[1]]]
+        more = len(words) == 3 and words[2] == "more"
+        return "\n".join(man_entry(x, ctx, ctx["by_fn"]) for x in entries if x["advanced"] == more)
+    return '<p class="bad">Unknown marker: <code>%s</code></p>' % e("{{ %s }}" % name)
+
+
+def md_render(md, ctx):
+    lines = md.split("\n")
+    out, used, i = [], set(), 0
+    para, items, kind = [], [], None
+
+    def flush():
+        nonlocal para, items, kind
+        if para:
+            out.append("<p>%s</p>" % md_inline(" ".join(para)))
+            para = []
+        if items:
+            out.append("<%s>%s</%s>" % (kind, "".join("<li>%s</li>" % md_inline(x) for x in items), kind))
+            items, kind = [], None
+
+    def read_fence(j):
+        lang = FENCE.match(lines[j]).group(1).lower()
+        buf, j = [], j + 1
+        while j < len(lines) and lines[j].strip() != "```":
+            buf.append(lines[j])
+            j += 1
+        return lang, "\n".join(buf) + "\n", j + 1
+
+    while i < len(lines):
+        line = lines[i]
+        s = line.strip()
+        if FENCE.match(line):
+            flush()
+            lang, code1, i = read_fence(i)
+            j = i
+            while j < len(lines) and not lines[j].strip():
+                j += 1
+            if lang in ("js", "javascript") and j < len(lines) and FENCE.match(lines[j]) \
+                    and FENCE.match(lines[j]).group(1).lower() in ("python", "py"):
+                _, code2, i = read_fence(j)
+                out.append(langs(block_img(ctx["imgs"].get(code1), "MakeCode blocks"), code1, code2))
+            else:
+                out.append(code(code1))
+            continue
+        m = re.match(r"^\{\{\s*(.+?)\s*\}\}$", s)
+        if m:
+            flush()
+            out.append(expand_marker(m.group(1), ctx))
+        elif re.match(r"^#{1,3}\s", s):
+            flush()
+            level = 3 if s.startswith("###") else 2
+            text = s.lstrip("#").strip()
+            out.append('<h%d id="%s">%s</h%d>' % (level, slugify(text, used), md_inline(text), level))
+        elif re.match(r"^[-*]\s+", s) or re.match(r"^\d+\.\s+", s):
+            k = "ul" if s[0] in "-*" else "ol"
+            if para or (kind and kind != k):
+                flush()
+            kind = k
+            items.append(re.sub(r"^([-*]|\d+\.)\s+", "", s))
+        elif not s:
+            flush()
+        elif s.startswith("<"):
+            flush()
+            out.append(line)
+        elif items:
+            items[-1] += " " + s              # continuation of a list item
+        else:
+            para.append(s)
+        i += 1
+    flush()
+    return "\n".join(out)
 
 
 # ---------------------------------------------------------------- site structure
 
-# (group, [page]); group None = top of the sidebar.
-PAGES = [
-    (None, [
-        {"file": "index.html", "title": "Overview", "body": body_overview},
-        {"file": "start.html", "title": "Getting started", "body": body_start},
-    ]),
-    ("Robot", [
-        {"file": "your-robot.html", "title": "Your robot", "body": body_robot},
-        {"file": "setup.html", "title": "Setting up a robot", "body": body_setup},
-    ]),
-    ("Blocks", [
-        {"file": "blocks-motors.html", "title": "Motors", "body": dict_body("tank.ts")},
-        {"file": "blocks-ir-ball.html", "title": "IR Ball", "body": dict_body("irball.ts")},
-        {"file": "blocks-compass.html", "title": "Compass", "body": dict_body("heading.ts")},
-    ]),
-    ("Examples", [
-        {"file": "example.html", "title": "Chase the ball", "body": body_example},
-    ]),
-]
-HARDWARE_REPO = "https://github.com/talkingj/microbit-soccer"
-DESC = "Blocks and guides for the RCJA micro:bit soccer robot, for teachers and students."
-
-
-def flat_pages():
-    return [p for _, ps in PAGES for p in ps]
-
-
-def sidebar(cur):
+def sidebar(cur, pages):
     out = ['<nav class="side" id="side" aria-label="Pages">']
-    for group, ps in PAGES:
-        if group:
-            out.append('<p class="group">%s</p>' % e(group))
-        out.append("<ul>")
-        for p in ps:
-            here = ' aria-current="page"' if p["file"] == cur else ""
-            out.append('<li><a href="%s"%s>%s</a></li>' % (p["file"], here, e(p["title"])))
-        out.append("</ul>")
-    out.append("</nav>")
+    group = None
+    for p in pages:
+        if p["group"] != group:
+            if group is not None:
+                out.append("</ul>")
+            group = p["group"]
+            if group:
+                out.append('<p class="group">%s</p>' % e(group))
+            out.append("<ul>")
+        here = ' aria-current="page"' if p["file"] == cur else ""
+        out.append('<li><a href="%s"%s>%s</a></li>' % (p["file"], here, e(p["title"])))
+    out.append("</ul></nav>")
     return "".join(out)
 
 
@@ -706,7 +836,7 @@ def on_this_page(html_body):
     if len(hs) < 2:
         return ""
     return ('<nav class="toc" aria-label="On this page"><p class="group">On this page</p><ul>%s</ul></nav>'
-            % "".join('<li><a href="#%s">%s</a></li>' % (i, e(t)) for i, t in hs))
+            % "".join('<li><a href="#%s">%s</a></li>' % (i, t) for i, t in hs))
 
 
 def prev_next(i, seq):
@@ -721,11 +851,17 @@ def prev_next(i, seq):
     return "".join(out)
 
 
-def write_page(p, i, seq, ctx):
-    body = "\n".join(p["body"](ctx))
-    title = PROJECT if p["file"] == "index.html" else "%s - %s" % (p["title"], PROJECT)
-    h1 = PROJECT if p["file"] == "index.html" else p["title"]
-    doc = """<!doctype html>
+def render_page(p, pages, ctx, site):
+    """Full HTML document for one page (used by the build and the editor preview)."""
+    i = [q["file"] for q in pages].index(p["file"]) if p["file"] in [q["file"] for q in pages] else 0
+    body = md_render(p["md"], ctx)
+    if p["lang_switch"]:
+        body = SWITCH + "\n" + body
+    project = site["project"]
+    title = project if p["file"] == "index.html" else "%s - %s" % (p["title"], project)
+    h1 = project if p["file"] == "index.html" else p["title"]
+    foot = md_inline(" ".join(site["footer"].split())) if site["footer"].strip() else ""
+    return """<!doctype html>
 <html lang="en-AU">
 <head>
 <meta charset="utf-8">
@@ -746,17 +882,31 @@ def write_page(p, i, seq, ctx):
 <h1>%(h1)s</h1>
 %(body)s
 %(pn)s
-<p class="foot">Hardware files (KiCad, case, parts list) are <a href="%(repo)s">on GitHub</a>.</p>
+<p class="foot">%(foot)s</p>
 </main>
 %(toc)s
 </div>
 </body>
 </html>
-""" % {"title": e(title), "desc": e(DESC), "project": e(PROJECT), "side": sidebar(p["file"]), "h1": e(h1),
-       "body": body, "pn": prev_next(i, seq), "repo": HARDWARE_REPO, "toc": on_this_page(body)}
-    with open(os.path.join(SITE, p["file"]), "w", encoding="utf-8") as f:
-        f.write(doc)
-    print("wrote site/" + p["file"])
+""" % {"title": e(title), "desc": e(site["description"]), "project": e(project), "side": sidebar(p["file"], pages),
+       "h1": e(h1), "body": body, "pn": prev_next(i, pages), "foot": foot, "toc": on_this_page(body)}
+
+
+def make_ctx(pages, render=True):
+    """Everything markers need. render=False only looks up block images already made (editor)."""
+    ext = load_ext()
+    dicts = {f: dictionary(ext[f]) for f in BLOCK_FILES.values()}
+    programs = [c for p in pages for c in programs_in(p["md"])]
+    codes = [x["render"] for _, entries in dicts.values() for x in entries] + programs
+    imgs = render_blocks(codes, whole=programs) if render else block_lookup(codes)
+    return {"ext": ext, "dict": dicts, "ports": motor_ports(ext["tank.ts"]), "programs": set(programs),
+            "by_fn": {x["fn"]: x for _, entries in dicts.values() for x in entries}, "imgs": imgs}
+
+
+def board_image():
+    """img/board.png from the KiCad top render, if no picture is there yet."""
+    if not os.path.exists(os.path.join(SITE, "img", "board.png")):
+        copy("docs/render-top.png", "img/board.png")
 
 
 # ---------------------------------------------------------------- main
@@ -766,28 +916,19 @@ def clean(keep):
         if f.endswith(".html") and f not in keep:
             os.remove(os.path.join(SITE, f))
             print("removed site/" + f)
-    for d in ("files",):
-        path = os.path.join(SITE, d)
-        if os.path.isdir(path):
-            shutil.rmtree(path)
-            print("removed site/" + d)
-    for f in ("img/render-top.png", "img/render-iso.png", "img/shell-preview.png"):
-        if os.path.exists(os.path.join(SITE, f)):
-            os.remove(os.path.join(SITE, f))
 
 
 def main():
     os.makedirs(os.path.join(SITE, "img"), exist_ok=True)
-    seq = flat_pages()
-    clean({p["file"] for p in seq})
-    ext = load_ext()
-    dicts = {f: dictionary(ext[f]) for f in ("tank.ts", "irball.ts", "heading.ts")}
-    codes = [x["render"] for _, entries in dicts.values() for x in entries] + [ex["js"] for ex in EXAMPLES]
-    ctx = {"ext": ext, "dict": dicts, "ports": motor_ports(ext["tank.ts"]),
-           "by_fn": {x["fn"]: x for _, entries in dicts.values() for x in entries},
-           "imgs": render_blocks(codes, whole=[ex["js"] for ex in EXAMPLES])}
-    for i, p in enumerate(seq):
-        write_page(p, i, seq, ctx)
+    board_image()
+    render_sensors()
+    pages, site = load_pages(), load_site()
+    clean({p["file"] for p in pages})
+    ctx = make_ctx(pages)
+    for p in pages:
+        with open(os.path.join(SITE, p["file"]), "w", encoding="utf-8") as f:
+            f.write(render_page(p, pages, ctx, site))
+        print("wrote site/" + p["file"])
 
 
 if __name__ == "__main__":

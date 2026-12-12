@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Docs editor</title>
+<style>
+:root {
+  --ink: #1f2328;
+  --muted: #59636e;
+  --line: #d1d9e0;
+  --paper: #ffffff;
+  --soft: #f6f8fa;
+  --link: #0969da;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+html, body { margin: 0; height: 100%; overflow-x: clip; }
+body { font: 14px/1.4 var(--font); color: var(--ink); background: var(--paper); display: grid; grid-template-rows: auto 1fr; }
+header { display: flex; gap: 8px; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+header .name { font-weight: 600; margin-right: 8px; }
+header .file { color: var(--muted); font-family: var(--mono); font-size: 13px; }
+header .spacer { flex: 1; }
+header .status { color: var(--muted); font-size: 13px; }
+button, select { font: inherit; color: var(--ink); background: var(--paper); border: 1px solid var(--line); padding: 3px 10px; cursor: pointer; }
+button:hover, select:hover { background: var(--soft); }
+button:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible { outline: 2px solid var(--link); outline-offset: 1px; }
+main { display: grid; grid-template-columns: 200px minmax(0, 1fr) minmax(0, 1fr); min-height: 0; }
+nav { border-right: 1px solid var(--line); overflow: auto; padding: 8px 0; }
+nav p { margin: 12px 12px 4px; font-weight: 600; font-size: 13px; }
+nav a { display: block; padding: 3px 12px; color: var(--muted); text-decoration: none; border-left: 2px solid transparent; }
+nav a:hover { color: var(--ink); }
+nav a[aria-current="page"] { color: var(--ink); font-weight: 600; border-left-color: var(--ink); }
+nav a .dirty { color: var(--link); }
+nav button { margin: 12px; }
+textarea { width: 100%; height: 100%; box-sizing: border-box; border: 0; border-right: 1px solid var(--line); resize: none; padding: 12px 14px; font: 13px/1.55 var(--mono); color: var(--ink); tab-size: 2; }
+textarea.drop { background: var(--soft); }
+iframe { width: 100%; height: 100%; border: 0; }
+dialog { border: 1px solid var(--line); padding: 16px; max-width: 760px; width: 90vw; }
+dialog pre { font: 12px/1.45 var(--mono); background: var(--soft); padding: 10px; max-height: 60vh; overflow: auto; white-space: pre-wrap; }
+@media (max-width: 900px) { main { grid-template-columns: 1fr; grid-auto-rows: minmax(300px, auto); } nav { border-right: 0; border-bottom: 1px solid var(--line); } }
+</style>
+</head>
+<body>
+<header>
+  <span class="name">Docs editor</span>
+  <span class="file" id="file"></span>
+  <span class="spacer"></span>
+  <span class="status" id="status" role="status"></span>
+  <select id="insert" aria-label="Insert"><option value="">Insert</option></select>
+  <button type="button" id="image">Image</button>
+  <input type="file" id="pick" accept="image/*" hidden>
+  <button type="button" id="save" title="Cmd or Ctrl + S">Save</button>
+  <button type="button" id="build">Build site</button>
+  <button type="button" id="publish">Publish</button>
+</header>
+<main>
+  <nav id="pages" aria-label="Pages"></nav>
+  <textarea id="text" spellcheck="true" aria-label="Markdown"></textarea>
+  <iframe id="preview" title="Preview"></iframe>
+</main>
+<dialog id="out"><pre id="outText"></pre><form method="dialog"><button>Close</button></form></dialog>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var text = $('text'), preview = $('preview'), status = $('status');
+  var cur = null, saved = '', file = '', timer = null, dirty = {};
+
+  function say(s) { status.textContent = s; }
+  function api(path, body, raw) {
+    var opt = body === undefined ? {} : { method: 'POST', body: raw ? body : JSON.stringify(body) };
+    return fetch(path, opt).then(function (r) { return r.json(); });
+  }
+
+  function loadPages(select) {
+    return api('/api/pages').then(function (pages) {
+      var nav = $('pages'), group = null;
+      nav.innerHTML = '';
+      pages.forEach(function (p) {
+        if (p.group !== group && p.group) {
+          var h = document.createElement('p'); h.textContent = p.group; nav.appendChild(h);
+        }
+        group = p.group;
+        var a = document.createElement('a');
+        a.href = '#' + p.src; a.textContent = p.title; a.dataset.src = p.src;
+        if (dirty[p.src]) { var d = document.createElement('span'); d.className = 'dirty'; d.textContent = ' (unsaved)'; a.appendChild(d); }
+        if (p.src === cur) a.setAttribute('aria-current', 'page');
+        a.addEventListener('click', function (ev) { ev.preventDefault(); open(p.src); });
+        nav.appendChild(a);
+      });
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = 'New page';
+      b.addEventListener('click', newPage); nav.appendChild(b);
+      if (select) open(select);
+      else if (!cur && pages.length) open(pages[0].src);
+    });
+  }
+
+  function open(name) {
+    if (cur && text.value !== saved && !confirm('Leave ' + cur + ' without saving?')) return;
+    api('/api/page?name=' + encodeURIComponent(name)).then(function (d) {
+      cur = d.name; saved = d.text; text.value = d.text; delete dirty[cur];
+      $('file').textContent = 'content/' + cur;
+      location.hash = cur;
+      draft(true);
+      loadPages();
+    });
+  }
+
+  function draft(now) {
+    clearTimeout(timer);
+    timer = setTimeout(function () {
+      if (!cur) return;
+      api('/api/draft', { name: cur, text: text.value }).then(function (d) {
+        file = d.file;
+        var y = 0;
+        try { y = preview.contentWindow.scrollY; } catch (e) {}
+        preview.onload = function () {
+          try { preview.contentWindow.scrollTo(0, y); } catch (e) {}
+          var pending = 0;
+          try { pending = preview.contentWindow.blocksPending || 0; } catch (e) {}
+          if (pending) { say('Drawing ' + pending + ' block picture(s)...'); setTimeout(function () { draft(true); }, 4000); }
+        };
+        preview.src = '/preview/' + file;
+      });
+    }, now ? 0 : 500);
+  }
+
+  function markDirty() {
+    var was = !!dirty[cur];
+    dirty[cur] = text.value !== saved;
+    if (was !== dirty[cur]) loadPages();
+    say(dirty[cur] ? 'Unsaved' : '');
+  }
+
+  function save() {
+    if (!cur) return;
+    api('/api/save', { name: cur, text: text.value }).then(function () {
+      saved = text.value; delete dirty[cur]; say('Saved'); loadPages();
+    });
+  }
+
+  function insertAt(s) {
+    var a = text.selectionStart, b = text.selectionEnd;
+    text.setRangeText(s, a, b, 'end'); text.focus(); markDirty(); draft();
+  }
+
+  function upload(f) {
+    say('Uploading ' + f.name + '...');
+    fetch('/api/upload?name=' + encodeURIComponent(f.name), { method: 'POST', body: f })
+      .then(function (r) { return r.json(); })
+      .then(function (d) { if (d.md) { insertAt('\n' + d.md + '\n'); say('Image added'); } else say(d.error || 'Upload failed'); });
+  }
+
+  function newPage() {
+    var title = prompt('Page title?'); if (!title) return;
+    var group = prompt('Sidebar group? (leave empty for none)', '') || '';
+    api('/api/new', { title: title, group: group }).then(function (d) { loadPages(d.name); });
+  }
+
+  function show(out) { $('outText').textContent = out; $('out').showModal(); }
+
+  text.addEventListener('input', function () { markDirty(); draft(); });
+  text.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Tab' && !ev.shiftKey) { ev.preventDefault(); insertAt('  '); }
+  });
+  document.addEventListener('keydown', function (ev) {
+    if ((ev.metaKey || ev.ctrlKey) && ev.key === 's') { ev.preventDefault(); save(); }
+  });
+  text.addEventListener('dragover', function (ev) { ev.preventDefault(); text.classList.add('drop'); });
+  text.addEventListener('dragleave', function () { text.classList.remove('drop'); });
+  text.addEventListener('drop', function (ev) {
+    ev.preventDefault(); text.classList.remove('drop');
+    Array.prototype.forEach.call(ev.dataTransfer.files, function (f) { if (/^image\//.test(f.type)) upload(f); });
+  });
+  $('image').addEventListener('click', function () { $('pick').click(); });
+  $('pick').addEventListener('change', function () { if (this.files[0]) upload(this.files[0]); this.value = ''; });
+  $('save').addEventListener('click', save);
+  $('insert').addEventListener('change', function () { if (this.value) insertAt('\n' + this.value + '\n'); this.value = ''; });
+  $('build').addEventListener('click', function () {
+    say('Building...');
+    api('/api/build', {}).then(function (d) { say(d.ok ? 'Built' : 'Build failed'); if (!d.ok) show(d.output); });
+  });
+  $('publish').addEventListener('click', function () {
+    if (Object.keys(dirty).some(function (k) { return dirty[k]; })) { alert('Save your changes first.'); return; }
+    if (!confirm('Build the site and push it to the public website?')) return;
+    say('Publishing...');
+    api('/api/publish', {}).then(function (d) { say(d.ok ? 'Published' : 'Publish failed'); show(d.output); });
+  });
+  window.addEventListener('beforeunload', function (ev) {
+    if (cur && text.value !== saved) { ev.preventDefault(); ev.returnValue = ''; }
+  });
+
+  api('/api/markers').then(function (ms) {
+    var sel = $('insert');
+    ms.forEach(function (m) {
+      var o = document.createElement('option'); o.value = m.marker; o.textContent = m.label; sel.appendChild(o);
+    });
+  });
+  loadPages(location.hash.slice(1) || null);
+})();
+</script>
+</body>
+</html>
