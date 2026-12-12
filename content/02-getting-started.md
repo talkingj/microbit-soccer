@@ -3,7 +3,7 @@ title: Getting started
 group:
 slug: start
 ---
-## Add the blocks
+## Add the software library
 
 1. Open [makecode.microbit.org](https://makecode.microbit.org/) and start a project.
 2. Click Extensions. Paste `https://github.com/talkingj/pxt-rcja-soccer` and press Enter.
