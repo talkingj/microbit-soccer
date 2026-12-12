@@ -9,7 +9,7 @@ blender -b --factory-startup -P scripts/build-pretty.py -- board.glb parts.obj p
   parts.json "screws": [{x, y, z (head seat), dir (head direction, default +Z), size, length, group}] from build-3d.py's hole search
 
 Output nodes (glTF root): board (KiCad parts + J2), microbit, case-body, case-lid, case-other, case-frame,
-screws (screws-board, screws-body, ...: ISO 7380 button heads, one shared mesh per size/length).
+screws (screws-board, screws-body, ...: ISO 7380 button heads on flat washers, one shared mesh per size/length).
 Y-up metres like the KiCad export, Draco compressed.
 """
 import json
@@ -197,6 +197,27 @@ def screw_mesh(size, length):
     return me
 
 
+def washer_mesh(di, do, t):
+    """Flat washer, bottom face at z=0, axis +Z, mm -> m. Small edge chamfers so the rims catch the light."""
+    c = 0.08
+    prof = [(di / 2, 0), (do / 2 - c, 0), (do / 2, c), (do / 2, t - c), (do / 2 - c, t), (di / 2 + c, t),
+            (di / 2, t - c)]
+    bm = bmesh.new()
+    rings = [[bm.verts.new((r * math.cos(2 * math.pi * i / SEG) * 1e-3, r * math.sin(2 * math.pi * i / SEG) * 1e-3,
+                            z * 1e-3)) for i in range(SEG)] for r, z in prof]
+    for a, b in zip(rings, rings[1:] + rings[:1]):
+        for i in range(SEG):
+            j = (i + 1) % SEG
+            bm.faces.new((a[i], a[j], b[j], b[i]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    me = bpy.data.meshes.new('washer-%g-%g' % (di, do))
+    bm.to_mesh(me)
+    bm.free()
+    me.shade_smooth()
+    me.set_sharp_from_angle(angle=math.radians(35))
+    return me
+
+
 def add_screws(screws, colors):
     if not screws:
         return
@@ -208,16 +229,32 @@ def add_screws(screws, colors):
         if key not in meshes:                                       # linked duplicates -> one glTF mesh each
             meshes[key] = screw_mesh(*key)
             meshes[key].materials.append(mat)
-        o = bpy.data.objects.new('screw-%d' % (i + 1), meshes[key])
-        bpy.context.scene.collection.objects.link(o)
-        o.location = (sc['x'] * 1e-3, sc['y'] * 1e-3, sc['z'] * 1e-3)
-        if sc.get('dir'):                                           # head faces dir (side screws)
-            o.rotation_mode = 'QUATERNION'
-            o.rotation_quaternion = Vector((0, 0, 1)).rotation_difference(Vector(sc['dir']))
+        d = Vector(sc.get('dir') or (0, 0, 1))                     # head faces d (side screws: outward)
+        seat = Vector((sc['x'], sc['y'], sc['z'])) * 1e-3
+        rot = Vector((0, 0, 1)).rotation_difference(d)
         g = group(sc['group'])
         g.parent = root
+        w = sc.get('washer')
+        if w:
+            wkey = ('washer', w['id'], w['od'], w['t'])
+            if wkey not in meshes:
+                meshes[wkey] = washer_mesh(w['id'], w['od'], w['t'])
+                meshes[wkey].materials.append(mat)
+            wo = bpy.data.objects.new('washer-%d' % (i + 1), meshes[wkey])
+            bpy.context.scene.collection.objects.link(wo)
+            wo.location = seat
+            wo.rotation_mode = 'QUATERNION'
+            wo.rotation_quaternion = rot
+            wo.parent = g
+            seat = seat + d * (w['t'] * 1e-3)                       # head sits on the washer
+        o = bpy.data.objects.new('screw-%d' % (i + 1), meshes[key])
+        bpy.context.scene.collection.objects.link(o)
+        o.location = seat
+        o.rotation_mode = 'QUATERNION'
+        o.rotation_quaternion = rot
         o.parent = g
-    print('  screws: %d (%s)' % (len(screws), ', '.join('M%g x %d' % k for k in sorted(meshes))))
+    print('  screws: %d (%s), washers: %d' % (len(screws), ', '.join('M%g x %d' % k for k in meshes if k[0] != 'washer'),
+                                              sum(1 for sc in screws if sc.get('washer'))))
 
 
 def flat_faces(me, keys):

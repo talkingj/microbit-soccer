@@ -673,6 +673,8 @@ def add_extras(w, files, asm, manifest):
 # ISO 7380 button head: d -> (head dia dk, head height k, hex key s, socket depth t)
 ISO7380 = {3.0: (5.7, 1.65, 2.0, 1.04), 2.5: (4.7, 1.5, 1.5, 0.9)}
 LENGTHS = [4, 5, 6, 8, 10, 12, 16, 20]
+WASHERS = {3.0: (3.2, 7.0, 0.5, 'ISO 7089'), 2.5: (2.7, 6.0, 0.5, 'ISO 7089')}          # d -> ID, OD, thickness
+WASHERS_SMALL = {3.0: (3.2, 6.0, 0.5, 'ISO 7092'), 2.5: (2.7, 5.0, 0.5, 'ISO 7092')}
 
 
 def metric_size(d):
@@ -806,6 +808,20 @@ def plan_screws(board, parts, explode_group):
               % (s_['size'], s_['length'], s_['x'], s_['y'], s_['z'], ' + '.join(s_['fastens']),
                  ', head in a %.1f mm counterbore' % s_['bore'] if s_['bore'] else ''))
     screws += plan_side_screws(parts, explode_group)
+    # A flat washer under every head (ISO 7089; the small series ISO 7092 where a counterbore is too tight).
+    for sc in screws:
+        wid, wod, wt, std = WASHERS[sc['size']]
+        if sc['bore'] and sc['bore'] < wod + 0.2:
+            wid, wod, wt, std = WASHERS_SMALL[sc['size']]
+        if sc['bore'] and sc['bore'] < wod + 0.2:
+            continue
+        sc['washer'] = {'id': wid, 'od': wod, 't': wt, 'std': std}
+    kinds = {}
+    for sc in screws:
+        w_ = sc.get('washer')
+        k = '%s %g x %g x %g' % (w_['std'], w_['id'], w_['od'], w_['t']) if w_ else 'none'
+        kinds[k] = kinds.get(k, 0) + 1
+    print('    washers: ' + ', '.join('%d x %s' % (n, k) for k, n in kinds.items()))
     return screws
 
 

@@ -581,8 +581,12 @@ def render_ports():
         sys.stderr.write("render-ports failed:\n" + r.stdout[-2000:] + r.stderr[-2000:])
 
 
+MOTOR_PORTS = ("J3", "J4", "J5", "J6")   # Motor port 1 to 4
+
+
 def ports_svg():
-    """The render with a label for each port: leader lines out to two columns beside the case."""
+    """The render with the ports marked: numbered markers on the four motor ports, and labels
+    with leader lines for the rest, in columns beside the case."""
     js = PORTS_PREFIX + ".json"
     if not os.path.exists(js):
         return ""
@@ -592,35 +596,57 @@ def ports_svg():
     W, H = view["size"]
     x0, y0, x1, y1 = view["box"]
     cx = (x0 + x1) / 2
-    gap, colw, step, pad = 36, 240, 62, 30
-    left = sorted([(xy, r) for r, xy in view["ports"].items() if r in PORT_NAMES and xy[0] < cx], key=lambda t: t[0][1])
-    right = sorted([(xy, r) for r, xy in view["ports"].items() if r in PORT_NAMES and xy[0] >= cx], key=lambda t: t[0][1])
+    gap, colw, step, pad = 40, 230, 70, 40
+    ports = {r: xy for r, xy in view["ports"].items() if r in PORT_NAMES}
+    labelled = [(xy, r) for r, xy in ports.items() if r not in MOTOR_PORTS]
+    left = sorted([t for t in labelled if t[0][0] < cx], key=lambda t: t[0][1])
+    right = sorted([t for t in labelled if t[0][0] >= cx], key=lambda t: t[0][1])
 
     def place(items):
         ys, last = [], -1e9
         for (x, y), _ in items:
             last = max(y, last + step)
             ys.append(last)
-        if ys and ys[-1] > y1:                     # keep the column beside the case
+        if ys and ys[-1] > y1:
             shift = ys[-1] - y1
             ys = [v - shift for v in ys]
         return ys
 
     vx0, vx1 = x0 - gap - colw, x1 + gap + colw
-    vy0, vy1 = y0 - pad, y1 + pad
+    vy0, vy1 = y0 - pad, y1 + pad + 70
     out = ['<figure class="ports"><div class="ports-scroll"><svg viewBox="%g %g %g %g" role="img" '
            'aria-label="The IR sensor in its case, with each port labelled">' % (vx0, vy0, vx1 - vx0, vy1 - vy0)]
     out.append('<image href="img/ports-%s.png" x="0" y="0" width="%d" height="%d"/>' % (PORTS_VIEW, W, H))
     for items, side in ((left, -1), (right, 1)):
         for ((px, py), r), ly in zip(items, place(items)):
-            tx = x0 - gap if side < 0 else x1 + gap
-            lx = tx + (8 if side < 0 else -8)
-            path = "M%.1f %.1f L%.1f %.1f L%.1f %.1f" % (lx, ly, lx - side * 24, ly, px, py)   # out, then to the port
+            tx = x0 - gap if side < 0 else x1 + gap          # text edge nearest the case
+            path = "M%.1f %.1f L%.1f %.1f" % (tx + side * -10, ly, px, py)
             out.append('<path d="%s" class="lead-edge"/><path d="%s" class="lead"/>' % (path, path))
-            out.append('<circle cx="%.1f" cy="%.1f" r="7" class="pin"/>' % (px, py))
+            out.append('<circle cx="%.1f" cy="%.1f" r="6" class="pin"/>' % (px, py))
             out.append('<text x="%.1f" y="%.1f" class="lbl" text-anchor="%s">%s</text>'
-                       % (tx - side * 4, ly + 9, "end" if side < 0 else "start", e(PORT_NAMES[r])))
-    out.append("</svg></div></figure>")
+                       % (tx + side * 6, ly + 10, "end" if side < 0 else "start", e(PORT_NAMES[r])))
+    # Motor ports: a numbered marker below each plug. Plugs closer together than a marker
+    # are spread apart around their middle so the markers never touch.
+    mp = [(ports[r][0], ports[r][1], n) for n, r in enumerate(MOTOR_PORTS, 1) if r in ports]
+    R, space = 30, 78
+    groups = []
+    for t in sorted(mp):
+        if groups and t[0] - groups[-1][-1][0] < space:
+            groups[-1].append(t)
+        else:
+            groups.append([t])
+    for g in groups:
+        mid = sum(t[0] for t in g) / len(g)
+        for i, (px, py, n) in enumerate(g):
+            mx = mid + (i - (len(g) - 1) / 2) * space
+            my = max(t[1] for t in g) + 86
+            line = "M%.1f %.1f L%.1f %.1f" % (px, py, mx, my - R)
+            out.append('<path d="%s" class="lead-edge"/><path d="%s" class="lead"/>' % (line, line))
+            out.append('<circle cx="%.1f" cy="%.1f" r="6" class="pin"/>' % (px, py))
+            out.append('<circle cx="%.1f" cy="%.1f" r="%d" class="num"/>' % (mx, my, R))
+            out.append('<text x="%.1f" y="%.1f" class="numt" text-anchor="middle">%d</text>' % (mx, my + 13, n))
+    out.append("</svg></div>")
+    out.append('<figcaption>Motor ports: 1 left wheel, 2 right wheel, 3 and 4 spare.</figcaption></figure>')
     return "".join(out)
 
 
@@ -864,6 +890,15 @@ def md_render(md, ctx):
                 out.append(langs(block_img(ctx["imgs"].get(code1), "MakeCode blocks"), code1, code2))
             else:
                 out.append(code(code1))
+            continue
+        if s.startswith("|") and i + 1 < len(lines) and re.match(r"^\|?[\s:|-]+\|?$", lines[i + 1].strip()):
+            flush()                           # pipe table: header row, --- row, body rows
+            cells = lambda row: [md_inline(c.strip()) for c in row.strip().strip("|").split("|")]
+            head, rows, i = cells(s), [], i + 2
+            while i < len(lines) and lines[i].strip().startswith("|"):
+                rows.append(cells(lines[i]))
+                i += 1
+            out.append(table(head, rows))
             continue
         m = re.match(r"^\{\{\s*(.+?)\s*\}\}$", s)
         if m:
