@@ -121,3 +121,8 @@ figure.ports .num { fill: var(--paper); stroke: var(--ink); stroke-width: 3; }
 figure.ports .numt { font: 700 36px var(--font); fill: var(--ink); }
 figure.ports figcaption { margin-top: 6px; }
 figure.ports .lbl { font: 600 30px var(--font); fill: var(--ink); }
+figure.mb .lbl { font-size: 58px; }
+figure.mb .lead { stroke-width: 4; }
+figure.mb .lead-edge { stroke-width: 10; }
+figure.mb .pin { r: 11; }
+@media (max-width: 820px) { figure.mb svg { min-width: 0; } }

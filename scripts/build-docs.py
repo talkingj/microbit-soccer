@@ -650,6 +650,60 @@ def ports_svg():
     return "".join(out)
 
 
+MICROBIT_PREFIX = os.path.join(SITE, "img", "microbit")
+# Label -> (point on the 1200 px render, side the label sits on). Read off the renders of the
+# micro:bit reference model; positions match the micro:bit V2 layout (microbit.org text tour).
+MICROBIT_LABELS = {
+    "front": [("LED display", (765, 450), 1), ("Button A", (205, 610), -1),
+              ("Button B", (995, 610), 1), ("Gold edge", (300, 960), -1)],
+    "back": [("Processor", (265, 413), -1), ("Compass and|accelerometer", (160, 690), -1),
+             ("USB port", (600, 235), 1), ("Reset button", (800, 250), 1),
+             ("Battery socket", (995, 260), 1)],
+}
+
+
+def render_microbit():
+    """Front and back micro:bit renders (scripts/render-microbit.py), only when stale."""
+    if not os.path.exists(SENSORS_GLB):
+        return
+    back = MICROBIT_PREFIX + "-back.png"
+    if os.path.exists(back) and os.path.getmtime(back) >= os.path.getmtime(SENSORS_GLB):
+        return
+    r = run([BLENDER, "-b", "-P", os.path.join(ROOT, "scripts", "render-microbit.py"), "--",
+             SENSORS_GLB, MICROBIT_PREFIX])
+    if not os.path.exists(back):
+        sys.stderr.write("render-microbit failed:\n" + r.stdout[-2000:] + r.stderr[-2000:])
+
+
+def microbit_svg(side):
+    """One side of the micro:bit with its key parts labelled, labels in columns either side."""
+    if not os.path.exists("%s-%s.png" % (MICROBIT_PREFIX, side)):
+        return ""
+    bx0, by0, bx1, by1 = 80, 150, 1120, 1035          # the board in the render
+    colw, gap, step = 460, 40, 120
+    vx0, vx1 = bx0 - gap - colw, bx1 + gap + colw
+    out = ['<figure class="ports mb"><div class="ports-scroll"><svg viewBox="%d %d %d %d" role="img" '
+           'aria-label="The %s of the micro:bit with its key parts labelled">' % (vx0, by0 - 20, vx1 - vx0, by1 - by0 + 40, side)]
+    out.append('<image href="img/microbit-%s.png" x="0" y="0" width="1200" height="1200"/>' % side)
+    for col in (-1, 1):
+        items = sorted([t for t in MICROBIT_LABELS[side] if t[2] == col], key=lambda t: t[1][1])
+        last = -1e9
+        for text, (px, py), _ in items:
+            ly = max(py, last + step)
+            last = ly
+            tx = bx0 - gap if col < 0 else bx1 + gap
+            line = "M%.1f %.1f L%.1f %.1f" % (tx - col * 10, ly, px, py)
+            out.append('<path d="%s" class="lead-edge"/><path d="%s" class="lead"/>' % (line, line))
+            out.append('<circle cx="%.1f" cy="%.1f" r="7" class="pin"/>' % (px, py))
+            lines = text.split("|")                     # | splits a long label over lines
+            x = tx + col * 6
+            top = ly + 20 - (len(lines) - 1) * 34
+            spans = "".join('<tspan x="%.1f" y="%.1f">%s</tspan>' % (x, top + k * 68, e(t)) for k, t in enumerate(lines))
+            out.append('<text class="lbl" text-anchor="%s">%s</text>' % ("end" if col < 0 else "start", spans))
+    out.append('</svg></div></figure>')
+    return "".join(out)
+
+
 def sensor_layout(ext):
     """[(sensor n, ref, u, v, angle)] in diagram mm: u right, v down, front up.
     Positions from the viewer's data.json (KiCad coords), angles from the extension."""
@@ -719,6 +773,8 @@ CONTENT = os.path.join(ROOT, "content")
 MARKERS = {
     "{{ robot-3d }}": "3D model of the IR sensor",
     "{{ ports-diagram }}": "Ports diagram (3D view with labels)",
+    "{{ microbit-front }}": "micro:bit front, labelled",
+    "{{ microbit-back }}": "micro:bit back, labelled",
     "{{ sensor-diagram }}": "Ball sensor diagram (top view)",
     "{{ blocks motors }}": "Motors blocks",
     "{{ blocks motors more }}": "Motors blocks, more",
@@ -844,6 +900,8 @@ def expand_marker(name, ctx):
         return '<iframe class="model" src="board/robot.html" title="3D model of the IR sensor"></iframe>'
     if words == ["ports-diagram"]:
         return ports_svg()
+    if words in (["microbit-front"], ["microbit-back"]):
+        return microbit_svg(words[0].split("-")[1])
     if words == ["sensor-diagram"]:
         return sensor_svg(ctx["ext"])
     if words and words[0] == "blocks" and len(words) in (2, 3) and words[1] in BLOCK_FILES:
@@ -1032,6 +1090,7 @@ def clean(keep):
 def main():
     os.makedirs(os.path.join(SITE, "img"), exist_ok=True)
     render_hero()
+    render_microbit()
     render_sensors()
     render_ports()
     pages, site = load_pages(), load_site()
