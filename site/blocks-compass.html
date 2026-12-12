@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compass - RCJA micro:bit soccer robot</title>
+<meta name="description" content="Blocks and guides for the RCJA micro:bit soccer robot, for teachers and students.">
+<link rel="stylesheet" href="docs.css">
+<script>document.documentElement.classList.add('js');</script>
+<noscript><style>.v-js, .v-py { display: block; }</style></noscript>
+<script src="docs.js" defer></script>
+</head>
+<body>
+<header class="top"><a class="site" href="index.html">RCJA micro:bit soccer robot</a>
+<button type="button" class="menu" aria-controls="side" aria-expanded="false">Menu</button></header>
+<div class="layout">
+<nav class="side" id="side" aria-label="Pages"><ul><li><a href="index.html">Overview</a></li><li><a href="start.html">Getting started</a></li></ul><p class="group">Robot</p><ul><li><a href="your-robot.html">Your robot</a></li><li><a href="setup.html">Setting up a robot</a></li></ul><p class="group">Blocks</p><ul><li><a href="blocks-motors.html">Motors</a></li><li><a href="blocks-ir-ball.html">IR Ball</a></li><li><a href="blocks-compass.html" aria-current="page">Compass</a></li></ul><p class="group">Examples</p><ul><li><a href="example.html">Chase the ball</a></li></ul></nav>
+<main>
+<h1>Compass</h1>
+<div class="switch" role="group" aria-label="Show code as" hidden><button type="button" data-lang="blocks" aria-pressed="true">Blocks</button><button type="button" data-lang="js" aria-pressed="false">JavaScript</button><button type="button" data-lang="py" aria-pressed="false">Python</button></div>
+<h2 id="heading-setTarget"><code>heading.setTarget</code></h2>
+<dl class="man"><dt>Synopsis</dt><dd><div class="v v-blocks"><img class="blk" src="img/blocks/3c539240d8ec9755.png" width="390" height="56" alt="heading.setTarget()"></div><div class="v v-js"><div class="code"><pre><code>heading.setTarget()</code></pre></div></div><div class="v v-py"><div class="code"><pre><code>heading.set_target()</code></pre></div></div></dd><dt>Description</dt><dd>Remember the direction the robot is facing now as &quot;forward&quot;.</dd><dt>See also</dt><dd><a href="#heading-error"><code>heading.error</code></a></dd></dl>
+<h2 id="heading-error"><code>heading.error</code></h2>
+<dl class="man"><dt>Synopsis</dt><dd><div class="v v-blocks"><img class="blk" src="img/blocks/56c39860b7a5721f.png" width="148" height="40" alt="heading.error()"></div><div class="v v-js"><div class="code"><pre><code>heading.error()</code></pre></div></div><div class="v v-py"><div class="code"><pre><code>heading.error()</code></pre></div></div></dd><dt>Returns</dt><dd>A number. Positive = turned too far right (clockwise).</dd><dt>Description</dt><dd>Degrees off the target heading, -180 to 180.</dd><dt>See also</dt><dd><a href="#heading-setTarget"><code>heading.setTarget</code></a>, <a href="#heading-correction"><code>heading.correction</code></a></dd></dl>
+<h2 id="more" class="group-head">More blocks</h2>
+<h2 id="heading-correction"><code>heading.correction</code></h2>
+<dl class="man"><dt>Synopsis</dt><dd><div class="v v-blocks"><img class="blk" src="img/blocks/762261eacee69e30.png" width="284" height="40" alt="heading.correction(4)"></div><div class="v v-js"><div class="code"><pre><code>heading.correction(4)</code></pre></div></div><div class="v v-py"><div class="code"><pre><code>heading.correction(4)</code></pre></div></div></dd><dt>Parameters</dt><dd><dl class="params"><dt><code>gain</code></dt><dd>default 4</dd></dl></dd><dt>Returns</dt><dd>A number. Feed it into &quot;spin&quot;.</dd><dt>Description</dt><dd>Spin speed that turns the robot back to the target heading: minus heading error times gain.</dd><dt>See also</dt><dd><a href="#heading-error"><code>heading.error</code></a>, <a href="blocks-motors.html#tank-spin"><code>tank.spin</code></a></dd></dl>
+<nav class="pn" aria-label="Previous and next"><a class="prev" href="blocks-ir-ball.html"><span>Previous</span>IR Ball</a><a class="next" href="example.html"><span>Next</span>Chase the ball</a></nav>
+<p class="foot">Hardware files (KiCad, case, parts list) are <a href="https://github.com/talkingj/microbit-soccer">on GitHub</a>.</p>
+</main>
+<nav class="toc" aria-label="On this page"><p class="group">On this page</p><ul><li><a href="#heading-setTarget">heading.setTarget</a></li><li><a href="#heading-error">heading.error</a></li><li><a href="#more">More blocks</a></li><li><a href="#heading-correction">heading.correction</a></li></ul></nav>
+</div>
+</body>
+</html>

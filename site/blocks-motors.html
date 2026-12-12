@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Motors - RCJA micro:bit soccer robot</title>
+<meta name="description" content="Blocks and guides for the RCJA micro:bit soccer robot, for teachers and students.">
+<link rel="stylesheet" href="docs.css">
+<script>document.documentElement.classList.add('js');</script>
+<noscript><style>.v-js, .v-py { display: block; }</style></noscript>
+<script src="docs.js" defer></script>
+</head>
+<body>
+<header class="top"><a class="site" href="index.html">RCJA micro:bit soccer robot</a>
+<button type="button" class="menu" aria-controls="side" aria-expanded="false">Menu</button></header>
+<div class="layout">
+<nav class="side" id="side" aria-label="Pages"><ul><li><a href="index.html">Overview</a></li><li><a href="start.html">Getting started</a></li></ul><p class="group">Robot</p><ul><li><a href="your-robot.html">Your robot</a></li><li><a href="setup.html">Setting up a robot</a></li></ul><p class="group">Blocks</p><ul><li><a href="blocks-motors.html" aria-current="page">Motors</a></li><li><a href="blocks-ir-ball.html">IR Ball</a></li><li><a href="blocks-compass.html">Compass</a></li></ul><p class="group">Examples</p><ul><li><a href="example.html">Chase the ball</a></li></ul></nav>
+<main>
+<h1>Motors</h1>
+<div class="switch" role="group" aria-label="Show code as" hidden><button type="button" data-lang="blocks" aria-pressed="true">Blocks</button><button type="button" data-lang="js" aria-pressed="false">JavaScript</button><button type="button" data-lang="py" aria-pressed="false">Python</button></div>
+<h2 id="tank-drive"><code>tank.drive</code></h2>
+<dl class="man"><dt>Synopsis</dt><dd><div class="v v-blocks"><img class="blk" src="img/blocks/2476ad2f6b2fe1be.png" width="337" height="56" alt="tank.drive(300, 300)"></div><div class="v v-js"><div class="code"><pre><code>tank.drive(300, 300)</code></pre></div></div><div class="v v-py"><div class="code"><pre><code>tank.drive(300, 300)</code></pre></div></div></dd><dt>Parameters</dt><dd><dl class="params"><dt><code>left</code></dt><dd>-1023 to 1023, left wheel speed</dd><dt><code>right</code></dt><dd>-1023 to 1023, right wheel speed</dd></dl></dd><dt>Description</dt><dd>Set the speed of the left and right wheels.</dd><dt>See also</dt><dd><a href="#tank-stop"><code>tank.stop</code></a>, <a href="#tank-spin"><code>tank.spin</code></a></dd></dl>
+<h2 id="tank-stop"><code>tank.stop</code></h2>
+<dl class="man"><dt>Synopsis</dt><dd><div class="v v-blocks"><img class="blk" src="img/blocks/4cd002272af70461.png" width="121" height="56" alt="tank.stop()"></div><div class="v v-js"><div class="code"><pre><code>tank.stop()</code></pre></div></div><div class="v v-py"><div class="code"><pre><code>tank.stop()</code></pre></div></div></dd><dt>Description</dt><dd>Brake all motors.</dd><dt>See also</dt><dd><a href="#tank-drive"><code>tank.drive</code></a></dd></dl>
+<h2 id="more" class="group-head">More blocks</h2>
+<h2 id="tank-spin"><code>tank.spin</code></h2>
+<dl class="man"><dt>Synopsis</dt><dd><div class="v v-blocks"><img class="blk" src="img/blocks/10c430dfd8f08e90.png" width="115" height="56" alt="tank.spin(300)"></div><div class="v v-js"><div class="code"><pre><code>tank.spin(300)</code></pre></div></div><div class="v v-py"><div class="code"><pre><code>tank.spin(300)</code></pre></div></div></dd><dt>Parameters</dt><dd><dl class="params"><dt><code>speed</code></dt><dd>-1023 to 1023</dd></dl></dd><dt>Description</dt><dd>Spin on the spot.</dd><dt>See also</dt><dd><a href="#tank-drive"><code>tank.drive</code></a>, <a href="blocks-compass.html#heading-correction"><code>heading.correction</code></a></dd></dl>
+<h2 id="tank-setMotors"><code>tank.setMotors</code></h2>
+<dl class="man"><dt>Synopsis</dt><dd><div class="v v-blocks"><img class="blk" src="img/blocks/96766eacdba28157.png" width="544" height="58" alt="tank.setMotors(MotorPort.J3, MotorPort.J4)"></div><div class="v v-js"><div class="code"><pre><code>tank.setMotors(MotorPort.J3, MotorPort.J4)</code></pre></div></div><div class="v v-py"><div class="code"><pre><code>tank.set_motors(MotorPort.J3, MotorPort.J4)</code></pre></div></div></dd><dt>Parameters</dt><dd><dl class="params"><dt><code>left</code></dt><dd>J3, J4, J5, J6</dd><dt><code>right</code></dt><dd>J3, J4, J5, J6</dd></dl></dd><dt>Description</dt><dd>Which connector the left and right wheels are plugged into.</dd><dt>See also</dt><dd><a href="#tank-reverse"><code>tank.reverse</code></a>, <a href="#tank-setMotor"><code>tank.setMotor</code></a></dd></dl>
+<h2 id="tank-reverse"><code>tank.reverse</code></h2>
+<dl class="man"><dt>Synopsis</dt><dd><div class="v v-blocks"><img class="blk" src="img/blocks/fac12183361e8eb9.png" width="372" height="58" alt="tank.reverse(MotorPort.J3, true)"></div><div class="v v-js"><div class="code"><pre><code>tank.reverse(MotorPort.J3, true)</code></pre></div></div><div class="v v-py"><div class="code"><pre><code>tank.reverse(MotorPort.J3, True)</code></pre></div></div></dd><dt>Parameters</dt><dd><dl class="params"><dt><code>port</code></dt><dd>J3, J4, J5, J6</dd><dt><code>reversed</code></dt><dd>on or off</dd></dl></dd><dt>Description</dt><dd>Make a motor spin the other way, if it was wired backwards or is mounted mirrored.</dd><dt>See also</dt><dd><a href="#tank-setMotors"><code>tank.setMotors</code></a>, <a href="#tank-setMotor"><code>tank.setMotor</code></a></dd></dl>
+<h2 id="tank-setAddress"><code>tank.setAddress</code></h2>
+<dl class="man"><dt>Synopsis</dt><dd><div class="v v-blocks"><img class="blk" src="img/blocks/2bb650c12fa04c7e.png" width="336" height="56" alt="tank.setAddress(56)"></div><div class="v v-js"><div class="code"><pre><code>tank.setAddress(56)</code></pre></div></div><div class="v v-py"><div class="code"><pre><code>tank.set_address(56)</code></pre></div></div></dd><dt>Parameters</dt><dd><dl class="params"><dt><code>addr</code></dt><dd>default 56</dd></dl></dd><dt>Description</dt><dd>Set the address of the motor direction chip. Leave it at 56 on this board.</dd></dl>
+<h2 id="tank-setMotor"><code>tank.setMotor</code></h2>
+<dl class="man"><dt>Synopsis</dt><dd><div class="v v-blocks"><img class="blk" src="img/blocks/031948fbb961b866.png" width="311" height="58" alt="tank.setMotor(MotorPort.J3, 300)"></div><div class="v v-js"><div class="code"><pre><code>tank.setMotor(MotorPort.J3, 300)</code></pre></div></div><div class="v v-py"><div class="code"><pre><code>tank.set_motor(MotorPort.J3, 300)</code></pre></div></div></dd><dt>Parameters</dt><dd><dl class="params"><dt><code>port</code></dt><dd>J3, J4, J5, J6</dd><dt><code>speed</code></dt><dd>-1023 to 1023</dd></dl></dd><dt>Description</dt><dd>Run one motor by itself, for testing which is which.</dd><dt>See also</dt><dd><a href="#tank-drive"><code>tank.drive</code></a>, <a href="#tank-reverse"><code>tank.reverse</code></a></dd></dl>
+<nav class="pn" aria-label="Previous and next"><a class="prev" href="setup.html"><span>Previous</span>Setting up a robot</a><a class="next" href="blocks-ir-ball.html"><span>Next</span>IR Ball</a></nav>
+<p class="foot">Hardware files (KiCad, case, parts list) are <a href="https://github.com/talkingj/microbit-soccer">on GitHub</a>.</p>
+</main>
+<nav class="toc" aria-label="On this page"><p class="group">On this page</p><ul><li><a href="#tank-drive">tank.drive</a></li><li><a href="#tank-stop">tank.stop</a></li><li><a href="#more">More blocks</a></li><li><a href="#tank-spin">tank.spin</a></li><li><a href="#tank-setMotors">tank.setMotors</a></li><li><a href="#tank-reverse">tank.reverse</a></li><li><a href="#tank-setAddress">tank.setAddress</a></li><li><a href="#tank-setMotor">tank.setMotor</a></li></ul></nav>
+</div>
+</body>
+</html>

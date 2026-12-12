@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your robot - RCJA micro:bit soccer robot</title>
+<meta name="description" content="Blocks and guides for the RCJA micro:bit soccer robot, for teachers and students.">
+<link rel="stylesheet" href="docs.css">
+<script>document.documentElement.classList.add('js');</script>
+<noscript><style>.v-js, .v-py { display: block; }</style></noscript>
+<script src="docs.js" defer></script>
+</head>
+<body>
+<header class="top"><a class="site" href="index.html">RCJA micro:bit soccer robot</a>
+<button type="button" class="menu" aria-controls="side" aria-expanded="false">Menu</button></header>
+<div class="layout">
+<nav class="side" id="side" aria-label="Pages"><ul><li><a href="index.html">Overview</a></li><li><a href="start.html">Getting started</a></li></ul><p class="group">Robot</p><ul><li><a href="your-robot.html" aria-current="page">Your robot</a></li><li><a href="setup.html">Setting up a robot</a></li></ul><p class="group">Blocks</p><ul><li><a href="blocks-motors.html">Motors</a></li><li><a href="blocks-ir-ball.html">IR Ball</a></li><li><a href="blocks-compass.html">Compass</a></li></ul><p class="group">Examples</p><ul><li><a href="example.html">Chase the ball</a></li></ul></nav>
+<main>
+<h1>Your robot</h1>
+<iframe class="model" src="board/robot.html" title="3D model of the robot"></iframe>
+<h2 id="parts">Parts</h2>
+<ul><li><b>J2</b>: micro:bit slot</li><li><b>J3</b>: left wheel motor</li><li><b>J4</b>: right wheel motor</li><li><b>J5, J6</b>: spare motor plugs</li><li><b>U1 to U6</b>: IR ball sensors 1 to 6</li><li><b>SW1</b>: on/off switch</li><li><b>J1</b>: battery plug</li><li><b>LED1</b>: battery display</li></ul>
+<h2 id="sensors">IR sensor directions</h2>
+<p>Degrees clockwise from forward, seen from above.</p>
+<div class="tw"><table><thead><tr><th>Sensor</th><th>Faces</th></tr></thead><tbody><tr><td>5</td><td>0 (forward)</td></tr><tr><td>4</td><td>60</td></tr><tr><td>3</td><td>120</td></tr><tr><td>2</td><td>180 (back)</td></tr><tr><td>1</td><td>240</td></tr><tr><td>6</td><td>300</td></tr></tbody></table></div>
+<nav class="pn" aria-label="Previous and next"><a class="prev" href="start.html"><span>Previous</span>Getting started</a><a class="next" href="setup.html"><span>Next</span>Setting up a robot</a></nav>
+<p class="foot">Hardware files (KiCad, case, parts list) are <a href="https://github.com/talkingj/microbit-soccer">on GitHub</a>.</p>
+</main>
+<nav class="toc" aria-label="On this page"><p class="group">On this page</p><ul><li><a href="#parts">Parts</a></li><li><a href="#sensors">IR sensor directions</a></li></ul></nav>
+</div>
+</body>
+</html>

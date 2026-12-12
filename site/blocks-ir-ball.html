@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IR Ball - RCJA micro:bit soccer robot</title>
+<meta name="description" content="Blocks and guides for the RCJA micro:bit soccer robot, for teachers and students.">
+<link rel="stylesheet" href="docs.css">
+<script>document.documentElement.classList.add('js');</script>
+<noscript><style>.v-js, .v-py { display: block; }</style></noscript>
+<script src="docs.js" defer></script>
+</head>
+<body>
+<header class="top"><a class="site" href="index.html">RCJA micro:bit soccer robot</a>
+<button type="button" class="menu" aria-controls="side" aria-expanded="false">Menu</button></header>
+<div class="layout">
+<nav class="side" id="side" aria-label="Pages"><ul><li><a href="index.html">Overview</a></li><li><a href="start.html">Getting started</a></li></ul><p class="group">Robot</p><ul><li><a href="your-robot.html">Your robot</a></li><li><a href="setup.html">Setting up a robot</a></li></ul><p class="group">Blocks</p><ul><li><a href="blocks-motors.html">Motors</a></li><li><a href="blocks-ir-ball.html" aria-current="page">IR Ball</a></li><li><a href="blocks-compass.html">Compass</a></li></ul><p class="group">Examples</p><ul><li><a href="example.html">Chase the ball</a></li></ul></nav>
+<main>
+<h1>IR Ball</h1>
+<div class="switch" role="group" aria-label="Show code as" hidden><button type="button" data-lang="blocks" aria-pressed="true">Blocks</button><button type="button" data-lang="js" aria-pressed="false">JavaScript</button><button type="button" data-lang="py" aria-pressed="false">Python</button></div>
+<h2 id="irBall-direction"><code>irBall.direction</code></h2>
+<dl class="man"><dt>Synopsis</dt><dd><div class="v v-blocks"><img class="blk" src="img/blocks/c7c8a24a2a414bf4.png" width="158" height="40" alt="irBall.direction()"></div><div class="v v-js"><div class="code"><pre><code>irBall.direction()</code></pre></div></div><div class="v v-py"><div class="code"><pre><code>irBall.direction()</code></pre></div></div></dd><dt>Returns</dt><dd>A number. 0 = straight ahead, 90 = right, -90 = left, 180 or -180 = behind.</dd><dt>Description</dt><dd>Which way the ball is, in degrees.</dd><dt>See also</dt><dd><a href="#irBall-strength"><code>irBall.strength</code></a>, <a href="#irBall-ballSeen"><code>irBall.ballSeen</code></a></dd></dl>
+<h2 id="irBall-strength"><code>irBall.strength</code></h2>
+<dl class="man"><dt>Synopsis</dt><dd><div class="v v-blocks"><img class="blk" src="img/blocks/5b1c462623925bea.png" width="148" height="40" alt="irBall.strength()"></div><div class="v v-js"><div class="code"><pre><code>irBall.strength()</code></pre></div></div><div class="v v-py"><div class="code"><pre><code>irBall.strength()</code></pre></div></div></dd><dt>Returns</dt><dd>A number. Bigger = closer.</dd><dt>Description</dt><dd>How strongly the ball is seen, 0-100.</dd><dt>See also</dt><dd><a href="#irBall-direction"><code>irBall.direction</code></a>, <a href="#irBall-ballSeen"><code>irBall.ballSeen</code></a></dd></dl>
+<h2 id="irBall-ballSeen"><code>irBall.ballSeen</code></h2>
+<dl class="man"><dt>Synopsis</dt><dd><div class="v v-blocks"><img class="blk" src="img/blocks/94130e7dd8a5a445.png" width="126" height="40" alt="irBall.ballSeen()"></div><div class="v v-js"><div class="code"><pre><code>irBall.ballSeen()</code></pre></div></div><div class="v v-py"><div class="code"><pre><code>irBall.ball_seen()</code></pre></div></div></dd><dt>Returns</dt><dd>True or false.</dd><dt>Description</dt><dd>True if the robot can see the ball.</dd><dt>See also</dt><dd><a href="#irBall-setThreshold"><code>irBall.setThreshold</code></a>, <a href="#irBall-strength"><code>irBall.strength</code></a></dd></dl>
+<h2 id="irBall-sensorReading"><code>irBall.sensorReading</code></h2>
+<dl class="man"><dt>Synopsis</dt><dd><div class="v v-blocks"><img class="blk" src="img/blocks/c2e47ec3a2c9d57e.png" width="239" height="42" alt="irBall.sensorReading(IrSensor.S1)"></div><div class="v v-js"><div class="code"><pre><code>irBall.sensorReading(IrSensor.S1)</code></pre></div></div><div class="v v-py"><div class="code"><pre><code>irBall.sensor_reading(IrSensor.S1)</code></pre></div></div></dd><dt>Parameters</dt><dd><dl class="params"><dt><code>sensor</code></dt><dd>sensor 1 to 6</dd></dl></dd><dt>Returns</dt><dd>A number.</dd><dt>Description</dt><dd>How strongly one sensor sees the ball, 0-100.</dd><dt>See also</dt><dd><a href="#irBall-direction"><code>irBall.direction</code></a>, <a href="#irBall-setSensor"><code>irBall.setSensor</code></a></dd></dl>
+<h2 id="more" class="group-head">More blocks</h2>
+<h2 id="irBall-update"><code>irBall.update</code></h2>
+<dl class="man"><dt>Synopsis</dt><dd><div class="v v-blocks"><img class="blk" src="img/blocks/11579b295d884915.png" width="150" height="56" alt="irBall.update()"></div><div class="v v-js"><div class="code"><pre><code>irBall.update()</code></pre></div></div><div class="v v-py"><div class="code"><pre><code>irBall.update()</code></pre></div></div></dd><dt>Description</dt><dd>Read all six IR sensors now.</dd><dt>See also</dt><dd><a href="#irBall-direction"><code>irBall.direction</code></a></dd></dl>
+<h2 id="irBall-setSampleTime"><code>irBall.setSampleTime</code></h2>
+<dl class="man"><dt>Synopsis</dt><dd><div class="v v-blocks"><img class="blk" src="img/blocks/99ccf1613970b1db.png" width="286" height="56" alt="irBall.setSampleTime(2500)"></div><div class="v v-js"><div class="code"><pre><code>irBall.setSampleTime(2500)</code></pre></div></div><div class="v v-py"><div class="code"><pre><code>irBall.set_sample_time(2500)</code></pre></div></div></dd><dt>Parameters</dt><dd><dl class="params"><dt><code>us</code></dt><dd>500 to 20000</dd></dl></dd><dt>Description</dt><dd>How long each reading samples the sensors, in microseconds.</dd><dt>See also</dt><dd><a href="#irBall-update"><code>irBall.update</code></a></dd></dl>
+<h2 id="irBall-setThreshold"><code>irBall.setThreshold</code></h2>
+<dl class="man"><dt>Synopsis</dt><dd><div class="v v-blocks"><img class="blk" src="img/blocks/615f7d9fe4f2c3ae.png" width="340" height="56" alt="irBall.setThreshold(5)"></div><div class="v v-js"><div class="code"><pre><code>irBall.setThreshold(5)</code></pre></div></div><div class="v v-py"><div class="code"><pre><code>irBall.set_threshold(5)</code></pre></div></div></dd><dt>Parameters</dt><dd><dl class="params"><dt><code>percent</code></dt><dd>0 to 100</dd></dl></dd><dt>Description</dt><dd>Strength below which &quot;ball seen&quot; is false (default 5).</dd><dt>See also</dt><dd><a href="#irBall-ballSeen"><code>irBall.ballSeen</code></a></dd></dl>
+<h2 id="irBall-setSensor"><code>irBall.setSensor</code></h2>
+<dl class="man"><dt>Synopsis</dt><dd><div class="v v-blocks"><img class="blk" src="img/blocks/b3d26d54704b628a.png" width="398" height="58" alt="irBall.setSensor(IrSensor.S1, DigitalPin.P6, 0)"></div><div class="v v-js"><div class="code"><pre><code>irBall.setSensor(IrSensor.S1, DigitalPin.P6, 0)</code></pre></div></div><div class="v v-py"><div class="code"><pre><code>irBall.set_sensor(IrSensor.S1, DigitalPin.P6, 0)</code></pre></div></div></dd><dt>Parameters</dt><dd><dl class="params"><dt><code>sensor</code></dt><dd>sensor 1 to 6</dd><dt><code>pin</code></dt><dd>a micro:bit pin</dd><dt><code>angle</code></dt><dd>0 to 359</dd></dl></dd><dt>Description</dt><dd>Change the pin or facing angle of one sensor, for a custom board.</dd><dt>See also</dt><dd><a href="#irBall-sensorReading"><code>irBall.sensorReading</code></a></dd></dl>
+<nav class="pn" aria-label="Previous and next"><a class="prev" href="blocks-motors.html"><span>Previous</span>Motors</a><a class="next" href="blocks-compass.html"><span>Next</span>Compass</a></nav>
+<p class="foot">Hardware files (KiCad, case, parts list) are <a href="https://github.com/talkingj/microbit-soccer">on GitHub</a>.</p>
+</main>
+<nav class="toc" aria-label="On this page"><p class="group">On this page</p><ul><li><a href="#irBall-direction">irBall.direction</a></li><li><a href="#irBall-strength">irBall.strength</a></li><li><a href="#irBall-ballSeen">irBall.ballSeen</a></li><li><a href="#irBall-sensorReading">irBall.sensorReading</a></li><li><a href="#more">More blocks</a></li><li><a href="#irBall-update">irBall.update</a></li><li><a href="#irBall-setSampleTime">irBall.setSampleTime</a></li><li><a href="#irBall-setThreshold">irBall.setThreshold</a></li><li><a href="#irBall-setSensor">irBall.setSensor</a></li></ul></nav>
+</div>
+</body>
+</html>
