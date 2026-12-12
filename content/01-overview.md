@@ -3,7 +3,7 @@ title: Overview
 group:
 slug: index
 ---
-![The robot board](img/board.png)
+![The soccer robot with a micro:bit in it](img/robot.png)
 
 A BBC micro:bit soccer robot for RoboCup Junior.
 

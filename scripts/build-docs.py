@@ -546,6 +546,21 @@ def render_sensors():
         sys.stderr.write("render-sensors failed:\n" + r.stdout[-2000:] + r.stderr[-2000:])
 
 
+HERO_PNG = os.path.join(SITE, "img", "robot.png")
+
+
+def render_hero():
+    """Three-quarter render of the assembled robot for the home page (scripts/render-hero.py), only when stale."""
+    if not os.path.exists(SENSORS_GLB):
+        return
+    if os.path.exists(HERO_PNG) and os.path.getmtime(HERO_PNG) >= os.path.getmtime(SENSORS_GLB):
+        return
+    r = run([BLENDER, "-b", "-P", os.path.join(ROOT, "scripts", "render-hero.py"), "--",
+             SENSORS_GLB, HERO_PNG, "1600"])
+    if not os.path.exists(HERO_PNG):
+        sys.stderr.write("render-hero failed:\n" + r.stdout[-2000:] + r.stderr[-2000:])
+
+
 def sensor_layout(ext):
     """[(sensor n, ref, u, v, angle)] in diagram mm: u right, v down, front up.
     Positions from the viewer's data.json (KiCad coords), angles from the extension."""
@@ -903,12 +918,6 @@ def make_ctx(pages, render=True):
             "by_fn": {x["fn"]: x for _, entries in dicts.values() for x in entries}, "imgs": imgs}
 
 
-def board_image():
-    """img/board.png from the KiCad top render, if no picture is there yet."""
-    if not os.path.exists(os.path.join(SITE, "img", "board.png")):
-        copy("docs/render-top.png", "img/board.png")
-
-
 # ---------------------------------------------------------------- main
 
 def clean(keep):
@@ -920,7 +929,7 @@ def clean(keep):
 
 def main():
     os.makedirs(os.path.join(SITE, "img"), exist_ok=True)
-    board_image()
+    render_hero()
     render_sensors()
     pages, site = load_pages(), load_site()
     clean({p["file"] for p in pages})

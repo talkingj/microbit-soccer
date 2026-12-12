@@ -4,7 +4,7 @@ Carrier PCB for a RoboCup Junior Australia soccer robot built around a BBC micro
 
 Docs and interactive board viewer: **https://talkingj.github.io/microbit-soccer/**
 
-![Board](docs/render-iso.png)
+![The robot](site/img/robot.png)
 
 ## Contents
 
