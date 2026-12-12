@@ -1,6 +1,6 @@
 ---
 title: Compass
-group: Blocks
+group: Software library
 slug: blocks-compass
 lang_switch: true
 ---

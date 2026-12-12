@@ -1,6 +1,6 @@
 ---
 title: Motors
-group: Blocks
+group: Software library
 slug: blocks-motors
 lang_switch: true
 ---

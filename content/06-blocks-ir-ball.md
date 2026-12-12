@@ -1,6 +1,6 @@
 ---
 title: IR Ball
-group: Blocks
+group: Software library
 slug: blocks-ir-ball
 lang_switch: true
 ---
